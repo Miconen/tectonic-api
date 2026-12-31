@@ -100,7 +100,6 @@ func (s *Server) UpdateGuild(ctx context.Context, input *UpdateGuildInput) (*str
 	}
 
 	_, err = q.UpdateGuild(ctx, database.UpdateGuildParams{
-		Multiplier:    input.Body.Multiplier,
 		PbChannelID:   pbChannelID,
 		ModChannelID:  input.Body.ModChannelID.PtrString(),
 		LogChannelID:  input.Body.LogChannelID.PtrString(),
