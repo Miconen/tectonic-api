@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterMiscRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-bosses",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/bosses",
@@ -17,7 +17,7 @@ func RegisterMiscRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Miscellaneous"},
 	}, s.GetBosses)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-categories",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/categories",
@@ -25,7 +25,7 @@ func RegisterMiscRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Miscellaneous"},
 	}, s.GetCategories)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-value-types",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/value-types",

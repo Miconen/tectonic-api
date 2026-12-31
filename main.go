@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"tectonic-api/actor"
 	"tectonic-api/config"
 	"tectonic-api/database"
 	"tectonic-api/handlers"
@@ -52,6 +53,7 @@ func main() {
 
 	r.Use(
 		logging.RequestLogger,
+		actor.Middleware,
 		middleware.CORS,
 		middleware.RateLimit,
 		middleware.Authentication(cfg),

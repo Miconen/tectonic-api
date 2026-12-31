@@ -28,7 +28,7 @@ func (s *Server) CreateRSN(ctx context.Context, input *CreateRSNInput) (*struct{
 		Rsn:     utils.RestoreSeparators(wom.DisplayName, input.Body.RSN),
 	}
 
-	err = s.queries.CreateRsn(ctx, params)
+	err = s.q(ctx).CreateRsn(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		if ei.Recoverable {
 			switch ei.Code {
@@ -50,7 +50,7 @@ type RemoveRSNInput struct {
 }
 
 func (s *Server) RemoveRSN(ctx context.Context, input *RemoveRSNInput) (*struct{}, error) {
-	rows, err := s.queries.DeleteRsn(ctx, database.DeleteRsnParams{
+	rows, err := s.q(ctx).DeleteRsn(ctx, database.DeleteRsnParams{
 		GuildID: input.GuildID,
 		UserID:  input.UserID,
 		Rsn:     input.RSN,

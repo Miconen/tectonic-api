@@ -24,7 +24,7 @@ func (s *Server) UpdatePoints(ctx context.Context, input *UpdatePointsInput) (*U
 		UserIds: strings.Split(input.UserIDs, ","),
 	}
 
-	user, err := s.queries.UpdatePointsByEvent(ctx, params)
+	user, err := s.q(ctx).UpdatePointsByEvent(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		if ei.Recoverable && ei.Code == "23502" {
 			return nil, models.NewTectonicError(models.ERROR_POINT_SOURCE_NOT_FOUND)
@@ -54,7 +54,7 @@ func (s *Server) UpdatePointsCustom(ctx context.Context, input *UpdatePointsCust
 		GuildID: input.GuildID,
 	}
 
-	user, err := s.queries.UpdatePointsCustom(ctx, params)
+	user, err := s.q(ctx).UpdatePointsCustom(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -73,7 +73,7 @@ type GetPointSourcesOutput struct {
 }
 
 func (s *Server) GetPointSources(ctx context.Context, input *GetPointSourcesInput) (*GetPointSourcesOutput, error) {
-	events, ei := database.WrapQuery(s.queries.GetGuildPointSources, ctx, input.GuildID)
+	events, ei := database.WrapQuery(s.q(ctx).GetGuildPointSources, ctx, input.GuildID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -93,7 +93,7 @@ func (s *Server) UpdateGuildPointSource(ctx context.Context, input *UpdateGuildP
 		PointSource: input.PointSource,
 	}
 
-	rowsAf, err := s.queries.UpdateGuildPointSource(ctx, params)
+	rowsAf, err := s.q(ctx).UpdateGuildPointSource(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}

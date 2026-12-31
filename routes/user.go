@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterUserRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "create-user",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/users",
@@ -17,7 +17,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.CreateUser)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-basic-users-by-id",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/basic/{user_ids}",
@@ -25,7 +25,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetBasicUsers)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-users-by-id",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_ids}",
@@ -33,7 +33,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUsersById)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-users-by-rsn",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/rsn/{rsns}",
@@ -41,7 +41,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUsersByRsn)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-users-by-wom",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/wom/{wom_ids}",
@@ -49,7 +49,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUsersByWom)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-user-records",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/records",
@@ -57,7 +57,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUserRecords)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-user-records",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/records",
@@ -66,7 +66,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.RemoveUserRecords)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-user-events",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/events",
@@ -74,7 +74,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUserEvents)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-user-achievements",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/achievements",
@@ -82,7 +82,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.GetUserAchievements)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-user-by-id",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}",
@@ -90,7 +90,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.RemoveUserById)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-user-by-rsn",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/rsn/{rsn}",
@@ -98,7 +98,7 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"User"},
 	}, s.RemoveUserByRsn)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-user-by-wom",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/wom/{wom_id}",

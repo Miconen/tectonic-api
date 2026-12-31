@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterWomRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "end-competition",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/wom/competition/{competition_id}/cutoff/{cutoff}",
@@ -17,7 +17,7 @@ func RegisterWomRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"WOM"},
 	}, s.EndCompetition)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "competition-winners",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/wom/winners/{competition_id}",
@@ -25,7 +25,7 @@ func RegisterWomRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"WOM"},
 	}, s.CompetitionWinners)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "competition-team-position",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/wom/winners/{competition_id}/team/{team}",

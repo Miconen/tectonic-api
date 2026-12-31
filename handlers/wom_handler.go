@@ -68,13 +68,13 @@ func (s *Server) EndCompetition(
 		womIDs[i] = account.WomId
 	}
 
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	userIDs, ei := database.WrapQuery(
 		q.GetGuildUserByWom,

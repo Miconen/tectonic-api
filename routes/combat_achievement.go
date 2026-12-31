@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-guild-combat-achievements",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/combat-achievements",
@@ -17,7 +17,7 @@ func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"CombatAchievement"},
 	}, s.GetGuildCombatAchievements)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "create-combat-achievement",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/combat-achievements",
@@ -25,7 +25,7 @@ func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"CombatAchievement"},
 	}, s.CreateCombatAchievement)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "delete-combat-achievement",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/combat-achievements/{ca_name}",
@@ -33,7 +33,7 @@ func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"CombatAchievement"},
 	}, s.DeleteCombatAchievement)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "complete-combat-achievement",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/combat-achievements/{ca_name}/complete",
@@ -41,7 +41,7 @@ func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"CombatAchievement"},
 	}, s.CompleteCombatAchievement)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "give-user-combat-achievement",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/combat-achievements/{ca_name}",
@@ -49,7 +49,7 @@ func RegisterCombatAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"CombatAchievement"},
 	}, s.GiveUserCombatAchievement)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-user-combat-achievement",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/combat-achievements/{ca_name}",

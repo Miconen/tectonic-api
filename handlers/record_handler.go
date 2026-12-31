@@ -20,7 +20,7 @@ type GetGuildRecordsOutput struct {
 }
 
 func (s *Server) GetGuildRecords(ctx context.Context, input *GetGuildRecordsInput) (*GetGuildRecordsOutput, error) {
-	row, err := s.queries.GetDetailedGuild(ctx, input.GuildID)
+	row, err := s.q(ctx).GetDetailedGuild(ctx, input.GuildID)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -42,7 +42,7 @@ func (s *Server) AddTeammateByBoss(ctx context.Context, input *AddTeammateByBoss
 		BossName: input.Boss,
 		UserID:   string(input.Body.UserID),
 	}
-	ei := database.WrapExec(s.queries.AddToTeamByBoss, ctx, params)
+	ei := database.WrapExec(s.q(ctx).AddToTeamByBoss, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -61,7 +61,7 @@ func (s *Server) AddTeammateByRecordId(ctx context.Context, input *AddTeammateBy
 		UserID:   string(input.Body.UserID),
 		RecordID: int32(input.RecordID),
 	}
-	ei := database.WrapExec(s.queries.AddToTeamById, ctx, params)
+	ei := database.WrapExec(s.q(ctx).AddToTeamById, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -80,7 +80,7 @@ func (s *Server) RemoveTeammateByBoss(ctx context.Context, input *RemoveTeammate
 		UserID:   string(input.Body.UserID),
 		BossName: input.Boss,
 	}
-	rows, ei := database.WrapQuery(s.queries.RemoveFromTeamByBoss, ctx, params)
+	rows, ei := database.WrapQuery(s.q(ctx).RemoveFromTeamByBoss, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -102,7 +102,7 @@ func (s *Server) RemoveTeammateByRecordId(ctx context.Context, input *RemoveTeam
 		UserID:   string(input.Body.UserID),
 		RecordID: int32(input.RecordID),
 	}
-	rows, ei := database.WrapQuery(s.queries.RemoveFromTeamById, ctx, params)
+	rows, ei := database.WrapQuery(s.q(ctx).RemoveFromTeamById, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -129,7 +129,7 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 	}
 
 	// Verify boss exists and get its info
-	bossInfo, err := s.queries.GetBossInfo(ctx, input.Body.BossName)
+	bossInfo, err := s.q(ctx).GetBossInfo(ctx, input.Body.BossName)
 	if ei := database.ClassifyError(err); ei != nil {
 		if ei.Recoverable && ei.Code == "P0002" {
 			return nil, models.NewTectonicError(models.ERROR_GUILD_BOSS_NOT_FOUND)
@@ -137,14 +137,14 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	// Always insert the record
 	recordID, err := q.CreateRecord(ctx, database.CreateRecordParams{
@@ -333,7 +333,7 @@ func (s *Server) RemoveRecord(ctx context.Context, input *RemoveRecordInput) (*s
 		GuildID:  input.GuildID,
 		RecordID: int32(input.RecordID),
 	}
-	deleted, err := s.queries.DeleteRecord(ctx, params)
+	deleted, err := s.q(ctx).DeleteRecord(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -349,7 +349,7 @@ type ClearBossRecordsInput struct {
 }
 
 func (s *Server) ClearBossRecords(ctx context.Context, input *ClearBossRecordsInput) (*struct{}, error) {
-	removed, err := s.queries.DeleteBossRecords(ctx, database.DeleteBossRecordsParams{
+	removed, err := s.q(ctx).DeleteBossRecords(ctx, database.DeleteBossRecordsParams{
 		GuildID:  input.GuildID,
 		BossName: input.Boss,
 	})
@@ -368,7 +368,7 @@ type RevertTopRecordInput struct {
 }
 
 func (s *Server) RevertTopRecord(ctx context.Context, input *RevertTopRecordInput) (*struct{}, error) {
-	removed, err := s.queries.DeleteTopRecord(ctx, database.DeleteTopRecordParams{
+	removed, err := s.q(ctx).DeleteTopRecord(ctx, database.DeleteTopRecordParams{
 		GuildID:  input.GuildID,
 		BossName: input.Boss,
 	})
@@ -395,14 +395,14 @@ type RemoveUserRecordsOutput struct {
 // the user does, but keeps the user. Teammates lose those records too, since a
 // record needs its full team.
 func (s *Server) RemoveUserRecords(ctx context.Context, input *RemoveUserRecordsInput) (*RemoveUserRecordsOutput, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	users, err := q.GetUsersById(ctx, database.GetUsersByIdParams{GuildID: input.GuildID, UserIds: []string{input.UserID}})
 	if ei := database.ClassifyError(err); ei != nil {
