@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterGuildRankRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-guild-ranks",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/ranks",
@@ -17,7 +17,7 @@ func RegisterGuildRankRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Guild Rank"},
 	}, s.GetGuildRanks)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "create-guild-rank",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/ranks",
@@ -25,7 +25,7 @@ func RegisterGuildRankRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Guild Rank"},
 	}, s.CreateGuildRank)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "update-guild-rank",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/guilds/{guild_id}/ranks/{name}",
@@ -33,7 +33,7 @@ func RegisterGuildRankRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Guild Rank"},
 	}, s.UpdateGuildRank)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "delete-guild-rank",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/ranks/{name}",

@@ -15,7 +15,7 @@ type GetGuildCombatAchievementsOutput struct {
 }
 
 func (s *Server) GetGuildCombatAchievements(ctx context.Context, input *GetGuildCombatAchievementsInput) (*GetGuildCombatAchievementsOutput, error) {
-	cas, ei := database.WrapQuery(s.queries.GetGuildCombatAchievements, ctx, input.GuildID)
+	cas, ei := database.WrapQuery(s.q(ctx).GetGuildCombatAchievements, ctx, input.GuildID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -28,7 +28,7 @@ type CreateCombatAchievementInput struct {
 }
 
 func (s *Server) CreateCombatAchievement(ctx context.Context, input *CreateCombatAchievementInput) (*struct{}, error) {
-	err := s.queries.CreateCombatAchievement(ctx, database.CreateCombatAchievementParams{
+	err := s.q(ctx).CreateCombatAchievement(ctx, database.CreateCombatAchievementParams{
 		Name:        input.Body.Name,
 		GuildID:     input.GuildID,
 		PointSource: input.Body.PointSource,
@@ -45,7 +45,7 @@ type DeleteCombatAchievementInput struct {
 }
 
 func (s *Server) DeleteCombatAchievement(ctx context.Context, input *DeleteCombatAchievementInput) (*struct{}, error) {
-	rows, err := s.queries.DeleteCombatAchievement(ctx, database.DeleteCombatAchievementParams{
+	rows, err := s.q(ctx).DeleteCombatAchievement(ctx, database.DeleteCombatAchievementParams{
 		Name:    input.CAName,
 		GuildID: input.GuildID,
 	})
@@ -68,13 +68,13 @@ type CompleteCombatAchievementOutput struct {
 }
 
 func (s *Server) CompleteCombatAchievement(ctx context.Context, input *CompleteCombatAchievementInput) (*CompleteCombatAchievementOutput, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	ca, err := q.GetCombatAchievement(ctx, database.GetCombatAchievementParams{
 		Name:    input.CAName,
@@ -115,7 +115,7 @@ type UserCombatAchievementInput struct {
 }
 
 func (s *Server) GiveUserCombatAchievement(ctx context.Context, input *UserCombatAchievementInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.GiveUserCombatAchievement, ctx, database.GiveUserCombatAchievementParams{
+	ei := database.WrapExec(s.q(ctx).GiveUserCombatAchievement, ctx, database.GiveUserCombatAchievementParams{
 		UserID:                input.UserID,
 		GuildID:               input.GuildID,
 		CombatAchievementName: input.CAName,
@@ -127,7 +127,7 @@ func (s *Server) GiveUserCombatAchievement(ctx context.Context, input *UserComba
 }
 
 func (s *Server) RemoveUserCombatAchievement(ctx context.Context, input *UserCombatAchievementInput) (*struct{}, error) {
-	rows, err := s.queries.RemoveUserCombatAchievement(ctx, database.RemoveUserCombatAchievementParams{
+	rows, err := s.q(ctx).RemoveUserCombatAchievement(ctx, database.RemoveUserCombatAchievementParams{
 		UserID:                input.UserID,
 		GuildID:               input.GuildID,
 		CombatAchievementName: input.CAName,

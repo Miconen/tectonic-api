@@ -13,7 +13,11 @@ func AttachV1Routes(r chi.Router, s *handlers.Server) huma.API {
 	config.Info.Description = "Functionality provider for Tectonic guild.\n\n" +
 		"**Tracing:** send `X-Request-ID` (letters, digits, `.`, `_`, `:` or `-`, up to 64 characters) to tag the API's logs " +
 		"with your own correlation ID; one is generated when it's missing, and it's always returned in the `X-Request-ID` " +
-		"response header. Send `X-Actor-ID` with the Discord user ID behind the request to follow one member's actions in the logs."
+		"response header.\n\n" +
+		"**History:** every write is recorded as an action with each changed row before and after. Send who is behind it: " +
+		"`X-Actor-ID` (the Discord user ID, or `system` for automated jobs), `X-Actor-Name` (their display name, " +
+		"percent-encoded UTF-8), `X-Client` (the app: `bot`, `website`, `sync`, `bingo`) and optionally `X-Reason` " +
+		"(percent-encoded). Writes without them are still recorded, with `unknown` in their place."
 	api := humachi.New(r, config)
 
 	RegisterGuildRoutes(api, s)

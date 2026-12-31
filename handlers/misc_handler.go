@@ -15,7 +15,7 @@ type (
 )
 
 func (s *Server) GetBosses(ctx context.Context, input *GetBossesInput) (*GetBossesOutput, error) {
-	bosses, err := s.queries.GetBosses(ctx)
+	bosses, err := s.q(ctx).GetBosses(ctx)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, models.NewTectonicError(s.getConstraintError(ctx, *ei))
 	}
@@ -30,7 +30,7 @@ type (
 )
 
 func (s *Server) GetCategories(ctx context.Context, input *GetCategoriesInput) (*GetCategoriesOutput, error) {
-	categories, err := s.queries.GetCategories(ctx)
+	categories, err := s.q(ctx).GetCategories(ctx)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, models.NewTectonicError(s.getConstraintError(ctx, *ei))
 	}
@@ -45,7 +45,7 @@ type (
 )
 
 func (s *Server) GetValueTypes(ctx context.Context, input *GetValueTypesInput) (*GetValueTypesOutput, error) {
-	valueTypes, err := s.queries.GetValueTypes(ctx)
+	valueTypes, err := s.q(ctx).GetValueTypes(ctx)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, models.NewTectonicError(s.getConstraintError(ctx, *ei))
 	}

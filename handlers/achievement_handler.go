@@ -14,7 +14,7 @@ type (
 )
 
 func (s *Server) GetAchievements(ctx context.Context, input *GetAchievementsInput) (*GetAchievementsOutput, error) {
-	achievements, err := s.queries.GetAchievements(ctx)
+	achievements, err := s.q(ctx).GetAchievements(ctx)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -38,7 +38,7 @@ type AchievementByRsnInput struct {
 // Give
 
 func (s *Server) GiveAchievementById(ctx context.Context, input *AchievementByIdInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.GiveAchievementById, ctx, database.GiveAchievementByIdParams{
+	ei := database.WrapExec(s.q(ctx).GiveAchievementById, ctx, database.GiveAchievementByIdParams{
 		UserID:          input.UserID,
 		AchievementName: input.Achievement,
 		GuildID:         input.GuildID,
@@ -50,7 +50,7 @@ func (s *Server) GiveAchievementById(ctx context.Context, input *AchievementById
 }
 
 func (s *Server) GiveAchievementByRsn(ctx context.Context, input *AchievementByRsnInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.GiveAchievementByRsn, ctx, database.GiveAchievementByRsnParams{
+	ei := database.WrapExec(s.q(ctx).GiveAchievementByRsn, ctx, database.GiveAchievementByRsnParams{
 		Rsn:             input.RSN,
 		AchievementName: input.Achievement,
 		GuildID:         input.GuildID,
@@ -64,7 +64,7 @@ func (s *Server) GiveAchievementByRsn(ctx context.Context, input *AchievementByR
 // Remove
 
 func (s *Server) RemoveAchievementById(ctx context.Context, input *AchievementByIdInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.RemoveAchievementById, ctx, database.RemoveAchievementByIdParams{
+	ei := database.WrapExec(s.q(ctx).RemoveAchievementById, ctx, database.RemoveAchievementByIdParams{
 		UserID:          input.UserID,
 		AchievementName: input.Achievement,
 		GuildID:         input.GuildID,
@@ -76,7 +76,7 @@ func (s *Server) RemoveAchievementById(ctx context.Context, input *AchievementBy
 }
 
 func (s *Server) RemoveAchievementByRsn(ctx context.Context, input *AchievementByRsnInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.RemoveAchievementByRsn, ctx, database.RemoveAchievementByRsnParams{
+	ei := database.WrapExec(s.q(ctx).RemoveAchievementByRsn, ctx, database.RemoveAchievementByRsnParams{
 		Rsn:             input.RSN,
 		AchievementName: input.Achievement,
 		GuildID:         input.GuildID,

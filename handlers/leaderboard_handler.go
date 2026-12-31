@@ -30,7 +30,7 @@ func (s *Server) GetLeaderboard(ctx context.Context, input *GetLeaderboardInput)
 	}
 
 	logging.From(ctx).Debug("querying leaderboard from database", "guild_id", params.GuildID, "user_limit", params.UserLimit)
-	rows, err := s.queries.GetLeaderboard(ctx, params)
+	rows, err := s.q(ctx).GetLeaderboard(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}

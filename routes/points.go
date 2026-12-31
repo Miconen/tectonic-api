@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterPointRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "update-points",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_ids}/points/{point_event}",
@@ -17,7 +17,7 @@ func RegisterPointRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Points"},
 	}, s.UpdatePoints)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "update-points-custom",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_ids}/points/custom/{points}",
@@ -25,7 +25,7 @@ func RegisterPointRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Points"},
 	}, s.UpdatePointsCustom)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-point-sources",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/points",
@@ -33,7 +33,7 @@ func RegisterPointRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Points"},
 	}, s.GetPointSources)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "update-guild-point-source",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/guilds/{guild_id}/points/{point_source}/{points}",

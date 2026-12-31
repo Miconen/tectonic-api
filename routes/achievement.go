@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterAchievementRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-achievements",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/achievements",
@@ -17,7 +17,7 @@ func RegisterAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Achievement"},
 	}, s.GetAchievements)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "give-achievement-by-id",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/achievements/{achievement}",
@@ -25,7 +25,7 @@ func RegisterAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Achievement"},
 	}, s.GiveAchievementById)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "give-achievement-by-rsn",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/users/rsn/{rsn}/achievements/{achievement}",
@@ -33,7 +33,7 @@ func RegisterAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Achievement"},
 	}, s.GiveAchievementByRsn)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-achievement-by-id",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/achievements/{achievement}",
@@ -41,7 +41,7 @@ func RegisterAchievementRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Achievement"},
 	}, s.RemoveAchievementById)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-achievement-by-rsn",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/rsn/{rsn}/achievements/{achievement}",

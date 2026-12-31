@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterLeaderboardRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-leaderboard",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/leaderboard",

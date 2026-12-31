@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterEventRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-events",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/events",
@@ -17,7 +17,7 @@ func RegisterEventRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Event"},
 	}, s.GetEvents)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-detailed-event",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/events/{event_id}",
@@ -25,7 +25,7 @@ func RegisterEventRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Event"},
 	}, s.GetDetailedEvent)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "register-event",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/events",
@@ -33,7 +33,7 @@ func RegisterEventRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Event"},
 	}, s.RegisterEvent)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "delete-event",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/events/{event_id}",
@@ -41,7 +41,7 @@ func RegisterEventRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Event"},
 	}, s.DeleteEvent)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "update-event",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/guilds/{guild_id}/events/{event_id}",
@@ -49,7 +49,7 @@ func RegisterEventRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Event"},
 	}, s.UpdateEvent)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "register-legacy-event",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/events/legacy",

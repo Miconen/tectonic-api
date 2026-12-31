@@ -19,7 +19,7 @@ type GetGuildOutput struct {
 
 func (s *Server) GetGuild(ctx context.Context, input *GetGuildInput) (*GetGuildOutput, error) {
 	if input.Detailed {
-		row, err := s.queries.GetDetailedGuild(ctx, string(input.GuildID))
+		row, err := s.q(ctx).GetDetailedGuild(ctx, string(input.GuildID))
 		if ei := database.ClassifyError(err); ei != nil {
 			return nil, s.dbError(ctx, *ei)
 		}
@@ -27,7 +27,7 @@ func (s *Server) GetGuild(ctx context.Context, input *GetGuildInput) (*GetGuildO
 		return &GetGuildOutput{Body: guild}, nil
 	}
 
-	row, err := s.queries.GetGuild(ctx, string(input.GuildID))
+	row, err := s.q(ctx).GetGuild(ctx, string(input.GuildID))
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -40,7 +40,7 @@ type CreateGuildInput struct {
 }
 
 func (s *Server) CreateGuild(ctx context.Context, input *CreateGuildInput) (*struct{}, error) {
-	_, err := s.queries.CreateGuild(ctx, string(input.Body.GuildID))
+	_, err := s.q(ctx).CreateGuild(ctx, string(input.Body.GuildID))
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -52,7 +52,7 @@ type DeleteGuildInput struct {
 }
 
 func (s *Server) DeleteGuild(ctx context.Context, input *DeleteGuildInput) (*struct{}, error) {
-	rows, err := s.queries.DeleteGuild(ctx, input.GuildID)
+	rows, err := s.q(ctx).DeleteGuild(ctx, input.GuildID)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -68,14 +68,14 @@ type UpdateGuildInput struct {
 }
 
 func (s *Server) UpdateGuild(ctx context.Context, input *UpdateGuildInput) (*struct{}, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	// Handle PB update (channel + category messages)
 	var pbChannelID *string
@@ -110,6 +110,8 @@ func (s *Server) UpdateGuild(ctx context.Context, input *UpdateGuildInput) (*str
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
 	return nil, nil
 }

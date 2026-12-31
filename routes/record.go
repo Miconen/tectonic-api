@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "get-guild-records",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/records",
@@ -17,7 +17,7 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Record"},
 	}, s.GetGuildRecords)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "create-record",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/records",
@@ -25,7 +25,7 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Record"},
 	}, s.CreateRecord)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-record",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/records/id/{record_id}",
@@ -33,7 +33,7 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Record"},
 	}, s.RemoveRecord)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "clear-boss-records",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/records/{boss}/clear",
@@ -41,7 +41,7 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Record"},
 	}, s.ClearBossRecords)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "revert-top-record",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/records/{boss}/revert",

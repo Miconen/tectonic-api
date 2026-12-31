@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "add-teammate-by-boss",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/teams/boss/{boss}",
@@ -17,7 +17,7 @@ func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Team"},
 	}, s.AddTeammateByBoss)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "add-teammate-by-record-id",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/teams/id/{record_id}",
@@ -25,7 +25,7 @@ func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Team"},
 	}, s.AddTeammateByRecordId)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-teammate-by-boss",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/teams/boss/{boss}",
@@ -34,7 +34,7 @@ func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"Team"},
 	}, s.RemoveTeammateByBoss)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-teammate-by-record-id",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/teams/id/{record_id}",

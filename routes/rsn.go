@@ -9,7 +9,7 @@ import (
 )
 
 func RegisterRsnRoutes(api huma.API, s *handlers.Server) {
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "create-rsn",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/rsns",
@@ -17,7 +17,7 @@ func RegisterRsnRoutes(api huma.API, s *handlers.Server) {
 		Tags:        []string{"RSN"},
 	}, s.CreateRSN)
 
-	huma.Register(api, huma.Operation{
+	register(api, s, huma.Operation{
 		OperationID: "remove-rsn",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/rsns/{rsn}",

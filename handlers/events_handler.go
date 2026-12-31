@@ -19,7 +19,7 @@ type GetEventsOutput struct {
 }
 
 func (s *Server) GetEvents(ctx context.Context, input *GetEventsInput) (*GetEventsOutput, error) {
-	events, ei := database.WrapQuery(s.queries.GetGuildEvents, ctx, input.GuildID)
+	events, ei := database.WrapQuery(s.q(ctx).GetGuildEvents, ctx, input.GuildID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -38,7 +38,7 @@ type GetDetailedEventOutput struct {
 }
 
 func (s *Server) GetDetailedEvent(ctx context.Context, input *GetDetailedEventInput) (*GetDetailedEventOutput, error) {
-	events, ei := database.WrapQuery(s.queries.GetEventParticipation, ctx, input.EventID)
+	events, ei := database.WrapQuery(s.q(ctx).GetEventParticipation, ctx, input.EventID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -69,7 +69,7 @@ func (s *Server) RegisterEvent(ctx context.Context, input *RegisterEventInput) (
 		return nil, s.womError(err, models.ERROR_WOM_COMPETITION_NOT_FOUND)
 	}
 
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
@@ -81,7 +81,7 @@ func (s *Server) RegisterEvent(ctx context.Context, input *RegisterEventInput) (
 		input.Body.PositionCutoff = len(input.Body.TeamNames)
 	}
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 	ei := database.WrapExec(q.CreateEvent, ctx, database.CreateEventParams{
 		Name:           c.Title,
 		WomID:          fmt.Sprintf("%d", c.ID),
@@ -154,13 +154,13 @@ func (s *Server) RegisterLegacyEvent(ctx context.Context, input *RegisterLegacyE
 	// Generate a synthetic event ID
 	eventID := fmt.Sprintf("legacy_%d", time.Now().Unix())
 
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	// Create the event
 	ei := database.WrapExec(q.CreateEvent, ctx, database.CreateEventParams{
@@ -202,7 +202,7 @@ type DeleteEventInput struct {
 }
 
 func (s *Server) DeleteEvent(ctx context.Context, input *DeleteEventInput) (*struct{}, error) {
-	rows, ei := database.WrapQuery(s.queries.DeleteEvent, ctx, database.DeleteEventParams{
+	rows, ei := database.WrapQuery(s.q(ctx).DeleteEvent, ctx, database.DeleteEventParams{
 		EventID: input.EventID,
 		GuildID: input.GuildID,
 	})
@@ -228,7 +228,7 @@ type UpdateEventInput struct {
 }
 
 func (s *Server) UpdateEvent(ctx context.Context, input *UpdateEventInput) (*struct{}, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
@@ -236,7 +236,7 @@ func (s *Server) UpdateEvent(ctx context.Context, input *UpdateEventInput) (*str
 
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	_, err = q.UpdateEvent(ctx, database.UpdateEventParams{
 		Name:           input.Body.Name,
@@ -250,6 +250,8 @@ func (s *Server) UpdateEvent(ctx context.Context, input *UpdateEventInput) (*str
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
 	return nil, nil
 }

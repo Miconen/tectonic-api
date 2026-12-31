@@ -26,7 +26,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	bases, ei := database.WrapQuery(
-		s.queries.GetDetailedUserBases,
+		s.q(ctx).GetDetailedUserBases,
 		ctx,
 		params,
 	)
@@ -47,7 +47,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	rsns, ei := database.WrapQuery(
-		s.queries.GetDetailedUserRsns,
+		s.q(ctx).GetDetailedUserRsns,
 		ctx,
 		database.GetDetailedUserRsnsParams{
 			GuildID: guildID,
@@ -59,7 +59,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	records, ei := database.WrapQuery(
-		s.queries.GetDetailedUserRecords,
+		s.q(ctx).GetDetailedUserRecords,
 		ctx,
 		database.GetDetailedUserRecordsParams{
 			GuildID: guildID,
@@ -71,7 +71,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	events, ei := database.WrapQuery(
-		s.queries.GetDetailedUserEvents,
+		s.q(ctx).GetDetailedUserEvents,
 		ctx,
 		database.GetDetailedUserEventsParams{
 			GuildID: guildID,
@@ -83,7 +83,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	achievements, ei := database.WrapQuery(
-		s.queries.GetDetailedUserAchievements,
+		s.q(ctx).GetDetailedUserAchievements,
 		ctx,
 		database.GetDetailedUserAchievementsParams{
 			GuildID: guildID,
@@ -95,7 +95,7 @@ func (s *Server) getDetailedUsers(
 	}
 
 	combatAchievements, ei := database.WrapQuery(
-		s.queries.GetDetailedUserCombatAchievements,
+		s.q(ctx).GetDetailedUserCombatAchievements,
 		ctx,
 		database.GetDetailedUserCombatAchievementsParams{
 			GuildID: guildID,
@@ -143,7 +143,7 @@ type GetUsersByRsnOutput struct {
 }
 
 func (s *Server) GetUsersByRsn(ctx context.Context, input *GetUsersByRsnInput) (*GetUsersByRsnOutput, error) {
-	userIDs, ei := database.WrapQuery(s.queries.GetGuildUserByRsn, ctx, database.GetGuildUserByRsnParams{
+	userIDs, ei := database.WrapQuery(s.q(ctx).GetGuildUserByRsn, ctx, database.GetGuildUserByRsnParams{
 		GuildID: input.GuildID,
 		Rsns:    strings.Split(input.RSNs, ","),
 	})
@@ -167,7 +167,7 @@ type GetUsersByWomOutput struct {
 }
 
 func (s *Server) GetUsersByWom(ctx context.Context, input *GetUsersByWomInput) (*GetUsersByWomOutput, error) {
-	userIDs, ei := database.WrapQuery(s.queries.GetGuildUserByWom, ctx, database.GetGuildUserByWomParams{
+	userIDs, ei := database.WrapQuery(s.q(ctx).GetGuildUserByWom, ctx, database.GetGuildUserByWomParams{
 		GuildID: input.GuildID,
 		WomIds:  strings.Split(input.WomIDs, ","),
 	})
@@ -191,7 +191,7 @@ type GetUserAchievementsOutput struct {
 }
 
 func (s *Server) GetUserAchievements(ctx context.Context, input *GetUserAchievementsInput) (*GetUserAchievementsOutput, error) {
-	achievements, ei := database.WrapQuery(s.queries.GetUserAchievements, ctx, input.UserID)
+	achievements, ei := database.WrapQuery(s.q(ctx).GetUserAchievements, ctx, input.UserID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -207,7 +207,7 @@ type GetUserEventsOutput struct {
 }
 
 func (s *Server) GetUserEvents(ctx context.Context, input *GetUserEventsInput) (*GetUserEventsOutput, error) {
-	events, ei := database.WrapQuery(s.queries.GetUserEvents, ctx, database.GetUserEventsParams{
+	events, ei := database.WrapQuery(s.q(ctx).GetUserEvents, ctx, database.GetUserEventsParams{
 		UserID:  input.UserID,
 		GuildID: input.GuildID,
 	})
@@ -226,7 +226,7 @@ type GetUserRecordsOutput struct {
 }
 
 func (s *Server) GetUserRecords(ctx context.Context, input *GetUserRecordsInput) (*GetUserRecordsOutput, error) {
-	rows, ei := database.WrapQuery(s.queries.GetUserRecords, ctx, database.GetUserRecordsParams{
+	rows, ei := database.WrapQuery(s.q(ctx).GetUserRecords, ctx, database.GetUserRecordsParams{
 		UserID:  input.UserID,
 		GuildID: input.GuildID,
 	})
@@ -258,7 +258,7 @@ func (s *Server) CreateUser(ctx context.Context, input *CreateUserInput) (*Creat
 		UserID:  string(input.Body.UserID),
 	}
 
-	user, err := s.queries.CreateUser(ctx, params)
+	user, err := s.q(ctx).CreateUser(ctx, params)
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -271,14 +271,14 @@ type RemoveUserByIDInput struct {
 }
 
 func (s *Server) RemoveUserById(ctx context.Context, input *RemoveUserByIDInput) (*struct{}, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	// Purge every record (time) the user is part of; cascades to all teammates.
 	if _, err := q.DeleteRecordsByUserId(ctx, database.DeleteRecordsByUserIdParams{
@@ -313,14 +313,14 @@ type RemoveUserByRsnInput struct {
 }
 
 func (s *Server) RemoveUserByRsn(ctx context.Context, input *RemoveUserByRsnInput) (*struct{}, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	if _, err := q.DeleteRecordsByRsn(ctx, database.DeleteRecordsByRsnParams{
 		GuildID: input.GuildID,
@@ -354,14 +354,14 @@ type RemoveUserByWomInput struct {
 }
 
 func (s *Server) RemoveUserByWom(ctx context.Context, input *RemoveUserByWomInput) (*struct{}, error) {
-	tx, err := database.CreateTx(ctx)
+	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
-	q := s.queries.WithTx(tx)
+	q := s.q(ctx).WithTx(tx)
 
 	if _, err := q.DeleteRecordsByWom(ctx, database.DeleteRecordsByWomParams{
 		GuildID: input.GuildID,
@@ -395,7 +395,7 @@ type GetBasicUsersOutput struct {
 
 func (s *Server) GetBasicUsers(ctx context.Context, input *GetUsersByIDInput) (*GetBasicUsersOutput, error) {
 	users, ei := database.WrapQuery(
-		s.queries.GetUsersById,
+		s.q(ctx).GetUsersById,
 		ctx,
 		database.GetUsersByIdParams{
 			GuildID: input.GuildID,

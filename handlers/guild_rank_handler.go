@@ -15,7 +15,7 @@ type GetGuildRanksOutput struct {
 }
 
 func (s *Server) GetGuildRanks(ctx context.Context, input *GetGuildRanksInput) (*GetGuildRanksOutput, error) {
-	rows, ei := database.WrapQuery(s.queries.GetGuildRanks, ctx, input.GuildID)
+	rows, ei := database.WrapQuery(s.q(ctx).GetGuildRanks, ctx, input.GuildID)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -36,7 +36,7 @@ func (s *Server) CreateGuildRank(ctx context.Context, input *CreateGuildRankInpu
 		RoleID:       input.Body.RoleID,
 		DisplayOrder: int16(input.Body.DisplayOrder),
 	}
-	ei := database.WrapExec(s.queries.CreateGuildRank, ctx, params)
+	ei := database.WrapExec(s.q(ctx).CreateGuildRank, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -58,7 +58,7 @@ func (s *Server) UpdateGuildRank(ctx context.Context, input *UpdateGuildRankInpu
 		RoleID:       input.Body.RoleID,
 		DisplayOrder: input.Body.DisplayOrder,
 	}
-	rows, ei := database.WrapQuery(s.queries.UpdateGuildRank, ctx, params)
+	rows, ei := database.WrapQuery(s.q(ctx).UpdateGuildRank, ctx, params)
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
@@ -74,7 +74,7 @@ type DeleteGuildRankInput struct {
 }
 
 func (s *Server) DeleteGuildRank(ctx context.Context, input *DeleteGuildRankInput) (*struct{}, error) {
-	rows, ei := database.WrapQuery(s.queries.DeleteGuildRank, ctx, database.DeleteGuildRankParams{
+	rows, ei := database.WrapQuery(s.q(ctx).DeleteGuildRank, ctx, database.DeleteGuildRankParams{
 		GuildID: input.GuildID,
 		Name:    input.Name,
 	})
