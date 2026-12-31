@@ -241,7 +241,6 @@ type GuildDetails struct {
 
 type GuildResponse struct {
 	GuildID       string  `json:"guild_id"`
-	Multiplier    int32   `json:"multiplier"`
 	PbChannelID   *string `json:"pb_channel_id"`
 	ModChannelID  *string `json:"mod_channel_id"`
 	LogChannelID  *string `json:"log_channel_id"`
@@ -255,7 +254,6 @@ type GuildResponse struct {
 func GuildResponseFromRow(row database.GetGuildRow) GuildResponse {
 	return GuildResponse{
 		GuildID:       row.GuildID,
-		Multiplier:    row.Multiplier,
 		PbChannelID:   row.PbChannelID,
 		ModChannelID:  row.ModChannelID,
 		LogChannelID:  row.LogChannelID,
@@ -268,7 +266,6 @@ func GuildResponseFromRow(row database.GetGuildRow) GuildResponse {
 func GuildResponseFromDetailedRow(row database.GetDetailedGuildRow) GuildResponse {
 	g := GuildResponse{
 		GuildID:       row.GuildID,
-		Multiplier:    row.Multiplier,
 		PbChannelID:   row.PbChannelID,
 		ModChannelID:  row.ModChannelID,
 		LogChannelID:  row.LogChannelID,

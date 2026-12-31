@@ -38,7 +38,6 @@ top_records AS (
 )
 SELECT
     g.guild_id,
-    g.multiplier,
     g.pb_channel_id,
     g.mod_channel_id,
     g.log_channel_id,
