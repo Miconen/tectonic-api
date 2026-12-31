@@ -67,8 +67,8 @@ SELECT
     @event_id
 ON CONFLICT DO NOTHING;
 
--- name: DeleteEvent :exec
-DELETE FROM event WHERE wom_id = @event_id;
+-- name: DeleteEvent :execrows
+DELETE FROM event WHERE wom_id = @event_id AND guild_id = @guild_id;
 
 -- name: UpdatePointsByEvent :many
 WITH point_value AS (

@@ -202,9 +202,15 @@ type DeleteEventInput struct {
 }
 
 func (s *Server) DeleteEvent(ctx context.Context, input *DeleteEventInput) (*struct{}, error) {
-	ei := database.WrapExec(s.queries.DeleteEvent, ctx, input.EventID)
+	rows, ei := database.WrapQuery(s.queries.DeleteEvent, ctx, database.DeleteEventParams{
+		EventID: input.EventID,
+		GuildID: input.GuildID,
+	})
 	if ei != nil {
 		return nil, s.dbError(ctx, *ei)
+	}
+	if rows == 0 {
+		return nil, models.NewTectonicError(models.ERROR_EVENT_NOT_FOUND)
 	}
 	return nil, nil
 }
