@@ -360,6 +360,45 @@ func TestRoutes(t *testing.T) {
 			StatusCode: 200,
 		},
 
+		// A record needs its full team: removing a teammate deletes the record.
+		{
+			Name:       "Remove Teammate (By Boss)",
+			Method:     "DELETE",
+			Path:       fmt.Sprintf("/api/v1/guilds/%s/teams/boss/%s", v.GuildID, "vardorvis"),
+			Body:       models.InputTeammate{UserID: models.DiscordSnowflake(v.UserID), GuildID: models.DiscordSnowflake(v.GuildID)},
+			StatusCode: http.StatusNoContent,
+		},
+		{
+			Name:       "Remove Teammate (Record Already Deleted)",
+			Method:     "DELETE",
+			Path:       fmt.Sprintf("/api/v1/guilds/%s/teams/boss/%s", v.GuildID, "vardorvis"),
+			Body:       models.InputTeammate{UserID: models.DiscordSnowflake(v.UserID), GuildID: models.DiscordSnowflake(v.GuildID)},
+			StatusCode: http.StatusNotFound,
+		},
+		{
+			Name:   "Create Record (The Fractured Archive)",
+			Method: "POST",
+			Path:   fmt.Sprintf("/api/v1/guilds/%s/records", v.GuildID),
+			Body: models.InputRecord{
+				Value:    rand.Intn(100000) + 1,
+				BossName: "tfa_1",
+				UserIDs:  []models.DiscordSnowflake{models.DiscordSnowflake(v.UserID)},
+			},
+			StatusCode: 200,
+		},
+		{
+			Name:       "Remove User Records",
+			Method:     "DELETE",
+			Path:       fmt.Sprintf("/api/v1/guilds/%s/users/%s/records", v.GuildID, v.UserID),
+			StatusCode: 200,
+		},
+		{
+			Name:       "Remove User Records (Unknown User)",
+			Method:     "DELETE",
+			Path:       fmt.Sprintf("/api/v1/guilds/%s/users/%s/records", v.GuildID, "111111111111111111"),
+			StatusCode: http.StatusNotFound,
+		},
+
 		// === Delete Users (all variations) ===
 		{
 			Name:       "Delete User (By ID)",

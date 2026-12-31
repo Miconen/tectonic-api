@@ -29,6 +29,17 @@ AND record_id IN (
       AND t.user_id = @user_id
 );
 
+-- name: DeleteUserRecords :many
+DELETE FROM records r
+WHERE r.guild_id = @guild_id
+AND record_id IN (
+    SELECT t.record_id
+    FROM teams t
+    WHERE t.guild_id = @guild_id
+      AND t.user_id = @user_id
+)
+RETURNING r.record_id, r.boss_name, r.value;
+
 -- name: DeleteRecordsByRsn :execrows
 DELETE FROM records r
 WHERE r.guild_id = @guild_id
