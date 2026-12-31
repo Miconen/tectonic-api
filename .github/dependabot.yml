@@ -1,0 +1,31 @@
+# Weekly dependency update PRs. CI runs on each one.
+#
+# Patch updates come grouped in one PR. Minor and major updates each get
+# their own PR: many Go libraries here are still 0.x (disgo, for one), where
+# a minor version can break things, so each should pass CI on its own.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      go-patch:
+        update-types: [patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
