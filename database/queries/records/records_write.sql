@@ -30,15 +30,26 @@ AND record_id IN (
 );
 
 -- name: DeleteUserRecords :many
-DELETE FROM records r
-WHERE r.guild_id = @guild_id
-AND record_id IN (
-    SELECT t.record_id
-    FROM teams t
-    WHERE t.guild_id = @guild_id
-      AND t.user_id = @user_id
+-- Returns each deleted record with its date and whole team, so the caller can
+-- log enough to restore it by hand. The SELECT reads teams from the snapshot
+-- taken before the delete, so the cascaded team rows are still visible.
+WITH deleted AS (
+    DELETE FROM records r
+    WHERE r.guild_id = @guild_id
+    AND r.record_id IN (
+        SELECT t.record_id
+        FROM teams t
+        WHERE t.guild_id = @guild_id
+          AND t.user_id = @user_id
+    )
+    RETURNING r.record_id, r.boss_name, r.value, r.date
 )
-RETURNING r.record_id, r.boss_name, r.value;
+SELECT d.record_id, d.boss_name, d.value, d.date,
+       array_agg(t.user_id ORDER BY t.user_id)::text[] AS user_ids
+FROM deleted d
+JOIN teams t ON t.record_id = d.record_id AND t.guild_id = @guild_id
+GROUP BY d.record_id, d.boss_name, d.value, d.date
+ORDER BY d.record_id;
 
 -- name: DeleteRecordsByRsn :execrows
 DELETE FROM records r
