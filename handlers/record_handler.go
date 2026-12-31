@@ -380,3 +380,52 @@ func (s *Server) RevertTopRecord(ctx context.Context, input *RevertTopRecordInpu
 	}
 	return nil, nil
 }
+
+type RemoveUserRecordsInput struct {
+	GuildID string `path:"guild_id" doc:"Guild Snowflake ID"`
+	UserID  string `path:"user_id" doc:"User Snowflake ID"`
+}
+type RemoveUserRecordsOutput struct {
+	Body struct {
+		Records []database.DeleteUserRecordsRow `json:"records" doc:"The deleted records"`
+	}
+}
+
+// RemoveUserRecords deletes every record the user is part of, like removing
+// the user does, but keeps the user. Teammates lose those records too, since a
+// record needs its full team.
+func (s *Server) RemoveUserRecords(ctx context.Context, input *RemoveUserRecordsInput) (*RemoveUserRecordsOutput, error) {
+	tx, err := database.CreateTx(ctx)
+	if err != nil {
+		logging.From(ctx).Error("Error creating transaction", "error", err)
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
+	defer tx.Rollback(ctx)
+
+	q := s.queries.WithTx(tx)
+
+	users, err := q.GetUsersById(ctx, database.GetUsersByIdParams{GuildID: input.GuildID, UserIds: []string{input.UserID}})
+	if ei := database.ClassifyError(err); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+	if len(users) == 0 {
+		return nil, models.NewTectonicError(models.ERROR_USER_NOT_FOUND)
+	}
+
+	records, err := q.DeleteUserRecords(ctx, database.DeleteUserRecordsParams{GuildID: input.GuildID, UserID: input.UserID})
+	if ei := database.ClassifyError(err); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		logging.From(ctx).Error("Error committing transaction", "error", err)
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
+
+	out := &RemoveUserRecordsOutput{}
+	out.Body.Records = records
+	if out.Body.Records == nil {
+		out.Body.Records = []database.DeleteUserRecordsRow{}
+	}
+	return out, nil
+}

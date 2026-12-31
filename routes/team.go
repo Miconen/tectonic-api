@@ -30,6 +30,7 @@ func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/teams/boss/{boss}",
 		Summary:     "Remove a teammate from record by boss",
+		Description: "A record needs its full team, so this deletes the boss's top record if the user is on it.",
 		Tags:        []string{"Team"},
 	}, s.RemoveTeammateByBoss)
 
@@ -38,6 +39,7 @@ func RegisterTeamRoutes(api huma.API, s *handlers.Server) {
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/teams/id/{record_id}",
 		Summary:     "Remove a teammate from record by record ID",
+		Description: "A record needs its full team, so this deletes the record if the user is on it.",
 		Tags:        []string{"Team"},
 	}, s.RemoveTeammateByRecordId)
 }

@@ -58,6 +58,15 @@ func RegisterUserRoutes(api huma.API, s *handlers.Server) {
 	}, s.GetUserRecords)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "remove-user-records",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/records",
+		Summary:     "Remove every record the user is part of",
+		Description: "Deletes the whole record, so teammates lose it too. The user is kept. Returns the deleted records.",
+		Tags:        []string{"User"},
+	}, s.RemoveUserRecords)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-user-events",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/users/{user_id}/events",
