@@ -28,6 +28,6 @@ AND ua.guild_id = @guild_id;
 
 -- name: RemoveAchievementByRsn :exec
 DELETE FROM user_achievement ua
-WHERE ua.user_id IN (SELECT r.user_id FROM rsn r WHERE r.rsn = @rsn)
+WHERE ua.user_id IN (SELECT r.user_id FROM rsn r WHERE r.rsn = @rsn AND r.guild_id = @guild_id)
 AND ua.achievement_name = @achievement_name
 AND ua.guild_id = @guild_id;
