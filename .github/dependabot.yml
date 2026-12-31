@@ -1,25 +1,23 @@
-# Weekly dependency update PRs. CI runs on each one.
+# Monthly dependency update PRs, at most one per kind: Go modules, GitHub
+# Actions and Docker base images. Major versions come in their own PRs, since
+# they usually need code changes. Security fixes don't wait for the schedule.
 #
-# Patch updates come grouped in one PR. Minor and major updates each get
-# their own PR: many Go libraries here are still 0.x (disgo, for one), where
-# a minor version can break things, so each should pass CI on its own.
+# .github/workflows/dependabot-auto-merge.yml merges the non-major ones once
+# CI passes. Merging only updates main; production still needs a release.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
-      go-patch:
-        update-types: [patch]
-    open-pull-requests-limit: 5
+      go:
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
       actions:
         patterns: ["*"]
@@ -27,5 +25,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    groups:
+      docker:
+        patterns: ["*"]

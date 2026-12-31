@@ -13,7 +13,7 @@ type APIV1Error interface {
 func (e APIV1ErrorCode) Code() uint      { return uint(e) }
 func (e APIV1ErrorCode) Message() string { return e.String() }
 
-//go:generate stringer -type=APIV1ErrorCode -linecomment -output=errors_string.go
+//go:generate go tool stringer -type=APIV1ErrorCode -linecomment -output=errors_string.go
 type APIV1ErrorCode uint
 
 // Request-based errors
