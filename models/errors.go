@@ -85,6 +85,10 @@ const (
 	ERROR_WOM_COMPETITION_NOT_FOUND // Wise Old Man competition not found
 
 	ERROR_POINTS_ALREADY_GIVEN // Points were already given to these members for this competition or event
+
+	ERROR_GUILD_WOM_GROUP_NOT_SET      // Guild has no Wise Old Man group ID set
+	ERROR_WOM_COMPETITION_NOT_FINISHED // Wise Old Man competition hasn't finished yet
+	ERROR_WOM_GROUP_NOT_FOUND          // Wise Old Man group not found
 )
 
 // Server errors
@@ -131,7 +135,8 @@ func (e APIV1ErrorCode) Status() int {
 		ERROR_COMBAT_ACHIEVEMENT_NOT_FOUND,
 		ERROR_GUILD_RANK_NOT_FOUND,
 		ERROR_WOM_USER_NOT_FOUND,
-		ERROR_WOM_COMPETITION_NOT_FOUND:
+		ERROR_WOM_COMPETITION_NOT_FOUND,
+		ERROR_WOM_GROUP_NOT_FOUND:
 		return http.StatusNotFound
 
 	case ERROR_GUILD_EXISTS,
@@ -152,7 +157,9 @@ func (e APIV1ErrorCode) Status() int {
 		ERROR_POINT_SOURCE_EXISTS,
 		ERROR_COMBAT_ACHIEVEMENT_EXISTS,
 		ERROR_GUILD_RANK_EXISTS,
-		ERROR_POINTS_ALREADY_GIVEN:
+		ERROR_POINTS_ALREADY_GIVEN,
+		ERROR_GUILD_WOM_GROUP_NOT_SET,
+		ERROR_WOM_COMPETITION_NOT_FINISHED:
 		return http.StatusConflict
 
 	case ERROR_API_RATE_LIMITED,

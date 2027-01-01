@@ -85,6 +85,7 @@ type UpdateGuildBody struct {
 	LogChannelID  *DiscordSnowflake `json:"log_channel_id,omitempty"`
 	PbUpdate      *PbUpdate         `json:"pb_update,omitempty"`
 	PositionCount *int16            `json:"position_count,omitempty"`
+	WomGroupID    *int32            `json:"wom_group_id,omitempty" minimum:"0" doc:"The guild's Wise Old Man group ID; 0 clears it"`
 }
 
 type CreateGuildRankBody struct {

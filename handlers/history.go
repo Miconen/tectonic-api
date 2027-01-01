@@ -79,6 +79,26 @@ func (s *Server) beginTx(ctx context.Context) (pgx.Tx, error) {
 	return s.pool.BeginTx(ctx, pgx.TxOptions{})
 }
 
+// currentAction returns the ID of the request's action. Only inside WithAction.
+func (s *Server) currentAction(ctx context.Context) (int64, error) {
+	var id int64
+	err := s.tx(ctx).QueryRow(ctx, `SELECT current_setting('tectonic.action_id')::bigint`).Scan(&id)
+	return id, err
+}
+
+// setActionReason replaces the reason the request's action got from X-Reason,
+// for writes whose body carries one. Only inside WithAction, before commit.
+func (s *Server) setActionReason(ctx context.Context, reason string) error {
+	_, err := s.tx(ctx).Exec(ctx, `UPDATE "action" SET "reason" = $1 WHERE "action_id" = current_setting('tectonic.action_id')::bigint`, reason)
+	return err
+}
+
+// tx returns the request's transaction; it panics outside WithAction, where
+// calling it is a programming error.
+func (s *Server) tx(ctx context.Context) pgx.Tx {
+	return ctx.Value(txKey{}).(pgx.Tx)
+}
+
 // actionChanges reads the changes to records, teams and users made under one
 // action, in the shape changefeed.Derive takes. A team row's boss comes from its
 // record, when the record still exists; when it was deleted too, the record's

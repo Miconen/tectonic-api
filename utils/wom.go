@@ -51,6 +51,13 @@ func (c *WomClient) GetCompetition(id int) (models.WomCompetition, error) {
 	return handleResponse[models.WomCompetition](url, c)
 }
 
+// GetGroupCompetitions returns every competition of a group. WOM doesn't page
+// this endpoint (it ignores limit and offset) or sort it by date.
+func (c *WomClient) GetGroupCompetitions(groupID int) ([]models.WomCompetition, error) {
+	url := c.baseURL + "/groups/" + strconv.Itoa(groupID) + "/competitions"
+	return handleResponse[[]models.WomCompetition](url, c)
+}
+
 func handleResponse[T any](url string, c *WomClient) (T, error) {
 	var result T
 

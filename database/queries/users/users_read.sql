@@ -49,3 +49,10 @@ AND users.user_id IN (
     FROM rsn
     WHERE rsn.guild_id = users.guild_id AND rsn.wom_id = ANY(@wom_ids::text[])
 );
+
+-- name: GetGuildMembersByWom :many
+-- The member each Wise Old Man account belongs to, for accounts that are linked.
+SELECT r.wom_id, r.user_id
+FROM rsn r
+WHERE r.wom_id = ANY(@wom_ids::text[])
+AND r.guild_id = @guild_id;

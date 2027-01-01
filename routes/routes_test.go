@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"testing"
+	"time"
 
 	"tectonic-api/config"
 	"tectonic-api/database"
@@ -465,7 +466,8 @@ func TestRoutes(t *testing.T) {
 // the Wise Old Man v2 API.
 func fakeWom(t *testing.T) string {
 	t.Helper()
-	players := map[string]int{"Comfy hug": 39527, "Uncomfy hug": 39528, "Third": 39529}
+	players := map[string]int{"Comfy hug": 39527, "Uncomfy hug": 39528, "Third": 39529,
+		"Stranger": 39530, "Carol": 39531, "Dave": 39532}
 	participation := func(name, team string, gained float64) models.Participations {
 		return models.Participations{
 			PlayerID: players[name],
@@ -486,9 +488,33 @@ func fakeWom(t *testing.T) string {
 			participation("Uncomfy hug", "Green Fingerers", 50),
 			participation("Third", "Green Fingerers", 10),
 		}},
+		// The points builder's: a finished skill competition and an ongoing one.
+		"90001": {ID: 90001, Title: "SOTW Slayer", Metric: "slayer", Type: "classic", ParticipantCount: 6,
+			StartsAt: builderStart, EndsAt: builderStart.Add(7 * 24 * time.Hour), Participations: []models.Participations{
+				participation("Comfy hug", "", 250000), participation("Stranger", "", 220000), participation("Dave", "", 120000),
+				participation("Third", "", 60000), participation("Carol", "", 40000), participation("Uncomfy hug", "", 30000),
+			}},
+		"90002": {ID: 90002, Title: "BOTW Vardorvis", Metric: "vardorvis", Type: "classic", ParticipantCount: 1,
+			StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(24 * time.Hour), Participations: []models.Participations{
+				participation("Comfy hug", "", 12),
+			}},
+	}
+	// Group 777's competitions, in no particular order, like WOM.
+	groupCompetitions := []models.WomCompetition{}
+	for _, id := range []string{"66321", "90002", "77922", "90001", "11111"} {
+		c := competitions[id]
+		c.Participations = nil
+		groupCompetitions = append(groupCompetitions, c)
 	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /groups/{id}/competitions", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != "777" {
+			http.Error(w, `{"message":"Group not found."}`, http.StatusNotFound)
+			return
+		}
+		json.NewEncoder(w).Encode(groupCompetitions)
+	})
 	mux.HandleFunc("GET /players/{rsn}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("rsn")
 		id, ok := players[name]
@@ -510,6 +536,9 @@ func fakeWom(t *testing.T) string {
 	t.Cleanup(srv.Close)
 	return srv.URL
 }
+
+// builderStart is when the fake finished builder competition started.
+var builderStart = time.Date(2026, 12, 20, 18, 0, 0, 0, time.UTC)
 
 // Helper for pointer fields
 func ptrTo[T any](v T) *T {
