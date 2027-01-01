@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"tectonic-api/changefeed"
 	"tectonic-api/config"
 	"tectonic-api/database"
 	"tectonic-api/utils"
@@ -15,6 +16,7 @@ type Server struct {
 	womClient      *utils.WomClient
 	constraintsMap map[string]database.ConstraintDetail
 	config         *config.Config
+	changes        *changefeed.Hub
 }
 
 func NewServer(pool *pgxpool.Pool, wom *utils.WomClient, cfg *config.Config) (*Server, error) {
@@ -37,6 +39,7 @@ func NewServer(pool *pgxpool.Pool, wom *utils.WomClient, cfg *config.Config) (*S
 		womClient:      wom,
 		constraintsMap: constraintsMap,
 		config:         cfg,
+		changes:        changefeed.NewHub(),
 	}, nil
 }
 

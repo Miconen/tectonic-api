@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"tectonic-api/actor"
+	"tectonic-api/changefeed"
 	"tectonic-api/database"
 	"tectonic-api/logging"
 
@@ -32,8 +33,9 @@ func WithAction[I, O any](s *Server, kind string, h func(context.Context, *I) (*
 		if !a.Known() {
 			logging.From(ctx).Warn("Write without actor headers", "kind", kind, "actor_id", a.ID, "client", a.Client)
 		}
-		_, err = tx.Exec(ctx, `SELECT begin_action($1, $2, $3, $4, $5, $6, $7)`,
-			kind, nullable(guildIDOf(input)), a.ID, a.Name, a.Client, nullable(a.Reason), nullable(logging.RequestID(ctx)))
+		var actionID int64
+		err = tx.QueryRow(ctx, `SELECT begin_action($1, $2, $3, $4, $5, $6, $7)`,
+			kind, nullable(guildIDOf(input)), a.ID, a.Name, a.Client, nullable(a.Reason), nullable(logging.RequestID(ctx))).Scan(&actionID)
 		if ei := database.ClassifyError(err); ei != nil {
 			return nil, s.dbError(ctx, *ei)
 		}
@@ -42,9 +44,18 @@ func WithAction[I, O any](s *Server, kind string, h func(context.Context, *I) (*
 		if err != nil {
 			return nil, err
 		}
+
+		// Read what changed before committing (records deleted here can still
+		// be joined), and publish only once the commit has succeeded. A failure
+		// to read them loses the notifications, not the write.
+		changes, err := actionChanges(ctx, tx, actionID)
+		if err != nil {
+			logging.From(ctx).Error("Reading the action's changes for the change feed", "action_id", actionID, "error", err)
+		}
 		if ei := database.ClassifyError(tx.Commit(ctx)); ei != nil {
 			return nil, s.dbError(ctx, *ei)
 		}
+		s.changes.Publish(changefeed.Derive(actionID, changes))
 		return out, nil
 	}
 }
@@ -66,6 +77,48 @@ func (s *Server) beginTx(ctx context.Context) (pgx.Tx, error) {
 		return tx.Begin(ctx)
 	}
 	return s.pool.BeginTx(ctx, pgx.TxOptions{})
+}
+
+// actionChanges reads the changes to records, teams and users made under one
+// action, in the shape changefeed.Derive takes. A team row's boss comes from its
+// record, when the record still exists; when it was deleted too, the record's
+// own change carries the boss.
+func actionChanges(ctx context.Context, tx pgx.Tx, actionID int64) ([]changefeed.Change, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT c.table_name, c.op,
+		       coalesce(c.after ->> 'guild_id', c.before ->> 'guild_id'),
+		       coalesce(c.after ->> 'boss_name', c.before ->> 'boss_name', r.boss_name),
+		       coalesce(c.after ->> 'user_id', c.before ->> 'user_id'),
+		       (c.before ->> 'points')::int,
+		       (c.after ->> 'points')::int
+		FROM "change" c
+		LEFT JOIN records r ON c.table_name = 'teams'
+		     AND r.record_id = (coalesce(c.after, c.before) ->> 'record_id')::int
+		WHERE c.action_id = $1 AND c.table_name IN ('records', 'teams', 'users')
+		ORDER BY c.change_id`, actionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []changefeed.Change
+	for rows.Next() {
+		var c changefeed.Change
+		var guild, boss, user *string
+		if err := rows.Scan(&c.Table, &c.Op, &guild, &boss, &user, &c.PointsBefore, &c.PointsAfter); err != nil {
+			return nil, err
+		}
+		c.GuildID, c.BossName, c.UserID = deref(guild), deref(boss), deref(user)
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // guildIDOf returns the input's GuildID field, if it has one.
