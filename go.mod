@@ -12,8 +12,8 @@ require (
 require (
 	github.com/mfridman/interpolate v0.2.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/tools v0.52.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 )
 
 require (
