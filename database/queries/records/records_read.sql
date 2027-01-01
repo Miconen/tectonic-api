@@ -23,7 +23,8 @@ WHERE tm.user_id = @user_id AND tm.guild_id = @guild_id
 ORDER BY r.record_id;
 
 -- name: GetBossInfo :one
-SELECT b.name, b.display_name, b.category, b.solo, b.value_type, vt.higher_is_better
+SELECT b.name, b.display_name, b.category, b.solo, b.value_type, vt.higher_is_better,
+       COALESCE(boss_team_size(b.name, b.solo), 0)::int AS team_size -- 0: any size
 FROM bosses b
 JOIN value_types vt ON b.value_type = vt.name
 WHERE b.name = @boss_name;

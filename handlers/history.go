@@ -110,7 +110,8 @@ func actionChanges(ctx context.Context, tx pgx.Tx, actionID int64) ([]changefeed
 		       coalesce(c.after ->> 'boss_name', c.before ->> 'boss_name', r.boss_name),
 		       coalesce(c.after ->> 'user_id', c.before ->> 'user_id'),
 		       (c.before ->> 'points')::int,
-		       (c.after ->> 'points')::int
+		       (c.after ->> 'points')::int,
+		       c.before ->> 'boss_name'
 		FROM "change" c
 		LEFT JOIN records r ON c.table_name = 'teams'
 		     AND r.record_id = (coalesce(c.after, c.before) ->> 'record_id')::int
@@ -124,12 +125,18 @@ func actionChanges(ctx context.Context, tx pgx.Tx, actionID int64) ([]changefeed
 	var out []changefeed.Change
 	for rows.Next() {
 		var c changefeed.Change
-		var guild, boss, user *string
-		if err := rows.Scan(&c.Table, &c.Op, &guild, &boss, &user, &c.PointsBefore, &c.PointsAfter); err != nil {
+		var guild, boss, user, bossBefore *string
+		if err := rows.Scan(&c.Table, &c.Op, &guild, &boss, &user, &c.PointsBefore, &c.PointsAfter, &bossBefore); err != nil {
 			return nil, err
 		}
 		c.GuildID, c.BossName, c.UserID = deref(guild), deref(boss), deref(user)
 		out = append(out, c)
+		// A record edited onto another boss changes both boards.
+		if old := deref(bossBefore); c.Table == "records" && old != "" && old != c.BossName {
+			moved := c
+			moved.BossName = old
+			out = append(out, moved)
+		}
 	}
 	return out, rows.Err()
 }

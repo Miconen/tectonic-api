@@ -236,6 +236,7 @@ type GuildBoss struct {
 	Category    string `json:"category"`
 	Solo        bool   `json:"solo"`
 	ValueType   string `json:"value_type"`
+	TeamSize    *int   `json:"team_size" doc:"How many members a record takes; null when any size goes"`
 }
 
 type GuildCategory struct {

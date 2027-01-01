@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -136,6 +137,30 @@ func TestChangeFeed(t *testing.T) {
 	}
 	if m.ID == "" || m.ID != m2.ID {
 		t.Fatalf("both should carry the same action ID: %q, %q", m.ID, m2.ID)
+	}
+
+	// An edit that moves a record to another boss names both boards.
+	req2, _ := http.NewRequest("POST", srv.URL+"/api/v1/guilds/"+guild+"/records", mustEncode(models.InputRecord{
+		Value: 900, BossName: "zulrah", UserIDs: []models.DiscordSnowflake{user},
+	}))
+	req2.Header.Set("Content-Type", "application/json")
+	res2, err := http.DefaultClient.Do(req2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var created models.RecordResponse
+	if err := json.NewDecoder(res2.Body).Decode(&created); err != nil || res2.StatusCode != http.StatusOK {
+		t.Fatalf("create zulrah: %d %v", res2.StatusCode, err)
+	}
+	res2.Body.Close()
+	next(t)
+	do(t, "PATCH", fmt.Sprintf("/api/v1/guilds/%s/records/id/%d", guild, created.RecordID), models.UpdateRecord{
+		Value: 900, BossName: "vorkath", UserIDs: []models.DiscordSnowflake{user},
+	}, http.StatusOK)
+	m = next(t)
+	rc = changefeed.RecordsChanged{}
+	if m.Event != "records.changed" || json.Unmarshal([]byte(m.Data), &rc) != nil || !slices.Contains(rc.Bosses, "zulrah") || !slices.Contains(rc.Bosses, "vorkath") {
+		t.Fatalf("moved record: %+v", m)
 	}
 
 	// A write that fails sends nothing; the next one does.
