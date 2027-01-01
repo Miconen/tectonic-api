@@ -36,6 +36,16 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 	}, s.PreviewRecord)
 
 	register(api, s, huma.Operation{
+		OperationID: "get-boss-ranking",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/guilds/{guild_id}/records/{boss}/ranking",
+		Summary:     "A boss's whole ranking",
+		Description: "Every ranked record for the boss, best first, as preview-record ranks them. " +
+			"Solo bosses count each member's best record only.",
+		Tags: []string{"Record"},
+	}, s.GetBossRanking)
+
+	register(api, s, huma.Operation{
 		OperationID: "update-record",
 		Method:      http.MethodPatch,
 		Path:        "/api/v1/guilds/{guild_id}/records/id/{record_id}",

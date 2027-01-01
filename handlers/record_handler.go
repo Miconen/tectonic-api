@@ -329,6 +329,43 @@ func toRankedRecord(position int, r rankedRecord) models.RankedRecord {
 	return out
 }
 
+type GetBossRankingInput struct {
+	GuildID string `path:"guild_id" doc:"Guild Snowflake ID"`
+	Boss    string `path:"boss" doc:"Boss name"`
+}
+type GetBossRankingOutput struct {
+	Body struct {
+		PositionCount int                   `json:"position_count" doc:"How many positions the guild's board shows"`
+		Ranking       []models.RankedRecord `json:"ranking" doc:"Every ranked record for the boss, best first"`
+	}
+}
+
+// GetBossRanking lists a boss's whole ranking, as the preview ranks it.
+func (s *Server) GetBossRanking(ctx context.Context, input *GetBossRankingInput) (*GetBossRankingOutput, error) {
+	guild, err := s.q(ctx).GetGuild(ctx, input.GuildID)
+	if ei := database.ClassifyError(err); ei != nil {
+		if ei.Recoverable && ei.Code == "P0002" {
+			return nil, models.NewTectonicError(models.ERROR_GUILD_NOT_FOUND)
+		}
+		return nil, s.dbError(ctx, *ei)
+	}
+	bossInfo, err := s.bossInfo(ctx, input.Boss)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q(ctx).GetBossRecords(ctx, database.GetBossRecordsParams{GuildID: input.GuildID, BossName: input.Boss})
+	if ei := database.ClassifyError(err); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+	out := &GetBossRankingOutput{}
+	out.Body.PositionCount = int(guild.PositionCount)
+	out.Body.Ranking = []models.RankedRecord{}
+	for i, r := range rankBoss(rows, bossInfo.Solo, bossInfo.HigherIsBetter) {
+		out.Body.Ranking = append(out.Body.Ranking, toRankedRecord(i+1, r))
+	}
+	return out, nil
+}
+
 type UpdateRecordInput struct {
 	GuildID  string `path:"guild_id" doc:"Guild Snowflake ID"`
 	RecordID int    `path:"record_id" doc:"Record ID"`

@@ -189,6 +189,17 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice, bob), Date: &future}, http.StatusUnprocessableEntity)
 	edit(t, 999999, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice, bob)}, http.StatusNotFound)
 
+	// The ranking lists every record, best first, with ids and dates.
+	var rk struct {
+		PositionCount int                   `json:"position_count"`
+		Ranking       []models.RankedRecord `json:"ranking"`
+	}
+	do(t, "GET", base+"/records/tob_2/ranking", nil, http.StatusOK, &rk)
+	if len(rk.Ranking) != 2 || rk.Ranking[0].Value != 3000 || rk.Ranking[1].RecordID == nil || *rk.Ranking[1].RecordID != duo.RecordID || rk.PositionCount == 0 {
+		t.Fatalf("ranking: %+v", rk)
+	}
+	do(t, "GET", base+"/records/no_such_boss/ranking", nil, http.StatusNotFound, nil)
+
 	// The edit preview ranks the record in its new place, not beside its old one.
 	p = models.RecordPreview{}
 	do(t, "GET", fmt.Sprintf("%s/records/tob_2/preview?value=2500&user_ids=%s,%s&record_id=%d", base, alice, bob, duo.RecordID), nil, http.StatusOK, &p)
