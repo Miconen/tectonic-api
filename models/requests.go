@@ -1,5 +1,11 @@
 package models
 
+import (
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+)
+
 type InputGuild struct {
 	GuildID DiscordSnowflake `json:"guild_id"`
 }
@@ -8,6 +14,26 @@ type InputRecord struct {
 	Value    int                `json:"value"      minimum:"1"`
 	BossName string             `json:"boss_name"  minLength:"1" maxLength:"50"`
 	UserIDs  []DiscordSnowflake `json:"user_ids"   minItems:"1"  maxItems:"8"`
+	// Date is when the PB was set, for backfilling older PBs. Defaults to now.
+	Date *time.Time `json:"date,omitempty" doc:"When the PB was set (RFC 3339). Defaults to now; can't be in the future."`
+	// AwardPoints gives every team member the guild's clan_pb points if the
+	// record takes #1. A member's approved request sets it; a moderator
+	// entering a record chooses.
+	AwardPoints bool `json:"award_points,omitempty" doc:"Give each team member the guild's clan_pb points if the record takes #1."`
+}
+
+// futureDateSlack allows for clock drift between the client and the API.
+const futureDateSlack = 5 * time.Minute
+
+func (r InputRecord) Resolve(ctx huma.Context, prefix *huma.PathBuffer) []error {
+	if r.Date != nil && r.Date.After(time.Now().Add(futureDateSlack)) {
+		return []error{&huma.ErrorDetail{
+			Location: prefix.With("date"),
+			Message:  "can't be in the future",
+			Value:    r.Date,
+		}}
+	}
+	return nil
 }
 
 type InputTeammate struct {

@@ -167,6 +167,40 @@ type RecordResponse struct {
 	OldValue int    `json:"value_old"`
 	RecordID int    `json:"record_id"`
 	Position *int   `json:"position,omitempty"`
+	// PointsGiven lists each member's new total when award_points was set and
+	// the record took #1; empty otherwise.
+	PointsGiven []database.UpdatePointsByEventRow `json:"points_given" doc:"Points given to each team member; empty unless award_points was set and the record took #1"`
+}
+
+// RecordPreview says where a value would rank if it were saved now.
+type RecordPreview struct {
+	BossName       string `json:"boss_name"`
+	Value          int    `json:"value"`
+	HigherIsBetter bool   `json:"higher_is_better"`
+	Solo           bool   `json:"solo"`
+	// Position is 1-based; absent when a solo member's current best is as
+	// good or better, so the new record wouldn't rank.
+	Position      *int `json:"position,omitempty" doc:"Where the record would rank (1-based); absent if it wouldn't rank because the member already has a better or equal record"`
+	PositionCount int  `json:"position_count" doc:"How many positions the guild's board shows"`
+	OnBoard       bool `json:"on_board" doc:"Whether the position is within the board"`
+	// Displaced is the record that holds Position now and would move down.
+	Displaced *RankedRecord `json:"displaced,omitempty" doc:"The record now at that position, which would move down one"`
+	// CurrentBest is the solo member's own ranked record, if they have one.
+	CurrentBest *RankedRecord `json:"current_best,omitempty" doc:"Solo bosses: the member's current ranked record"`
+	// Ranking is the boss's ranking with the value in place, marked by new.
+	Ranking []RankedRecord `json:"ranking" doc:"The whole ranking as it would be, best first, with the previewed record marked as new"`
+	// PointsPerMember is what award_points would give each member: the
+	// guild's clan_pb points if Position is 1, otherwise 0.
+	PointsPerMember int `json:"points_per_member" doc:"Points each team member would get with award_points: the guild's clan_pb points if the record would take #1, else 0"`
+}
+
+type RankedRecord struct {
+	Position int        `json:"position"`
+	RecordID *int       `json:"record_id,omitempty" doc:"Absent for the previewed record"`
+	Value    int        `json:"value"`
+	Date     *time.Time `json:"date,omitempty"`
+	UserIDs  []string   `json:"user_ids"`
+	New      bool       `json:"new,omitempty"`
 }
 
 // Event detail response

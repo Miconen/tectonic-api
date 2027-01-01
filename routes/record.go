@@ -26,6 +26,16 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 	}, s.CreateRecord)
 
 	register(api, s, huma.Operation{
+		OperationID: "preview-record",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/guilds/{guild_id}/records/{boss}/preview",
+		Summary:     "Preview where a record would rank",
+		Description: "Ranks the value against the boss's records as create-record would, without saving anything. " +
+			"Solo bosses count each member's best record only; ties go to the older record.",
+		Tags: []string{"Record"},
+	}, s.PreviewRecord)
+
+	register(api, s, huma.Operation{
 		OperationID: "remove-record",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/records/id/{record_id}",
