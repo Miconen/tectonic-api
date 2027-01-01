@@ -12,6 +12,10 @@ _Avoid_: Event (that's a clan event), log entry, audit line (the bot's rendering
 One piece of data an Action created, altered or removed, with its state before and after.
 _Avoid_: Diff, detail
 
+**Change feed**:
+The stream of notifications the API sends to connected apps after each committed Action, such as "records changed for these bosses" or "points changed for these members", so the bot can redraw boards and sync roles whichever app made the change. Best-effort: no backlog, and an app resyncs whenever it (re)connects.
+_Avoid_: Event stream (an Event is a clan event), webhook
+
 **Undo**:
 An Action that reverses another Action, in full or for chosen kinds of its Changes. Undoing an Undo is a redo.
 _Avoid_: Revert, rollback (rollback is the general ability, Undo is the act)
