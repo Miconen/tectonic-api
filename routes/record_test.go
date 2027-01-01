@@ -152,6 +152,8 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 	do(t, "GET", fmt.Sprintf("%s/records/%s/preview?value=100", base, boss), nil, http.StatusUnprocessableEntity, nil)
 	do(t, "GET", fmt.Sprintf("%s/records/%s/preview?value=100&user_ids=%s", base, "no_such_boss", alice), nil, http.StatusNotFound, nil)
 	do(t, "GET", fmt.Sprintf("/api/v1/guilds/%s/records/%s/preview?value=100&user_ids=%s", "323456789012345678", boss, alice), nil, http.StatusNotFound, nil)
+	// A guild the API doesn't have is a 404, not a database error.
+	do(t, "GET", "/api/v1/guilds/323456789012345678/records", nil, http.StatusNotFound, nil)
 
 	// Team size: solo bosses take one member, bosses named for their size
 	// exactly that many, ToA and Sepulchre any number.

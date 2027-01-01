@@ -22,6 +22,9 @@ type GetGuildRecordsOutput struct {
 func (s *Server) GetGuildRecords(ctx context.Context, input *GetGuildRecordsInput) (*GetGuildRecordsOutput, error) {
 	row, err := s.q(ctx).GetDetailedGuild(ctx, input.GuildID)
 	if ei := database.ClassifyError(err); ei != nil {
+		if ei.Recoverable && ei.Code == "P0002" {
+			return nil, models.NewTectonicError(models.ERROR_GUILD_NOT_FOUND)
+		}
 		return nil, s.dbError(ctx, *ei)
 	}
 	guild := models.GuildResponseFromDetailedRow(row)
