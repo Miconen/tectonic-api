@@ -100,12 +100,13 @@ func (s *Server) UpdateGuild(ctx context.Context, input *UpdateGuildInput) (*str
 	}
 
 	_, err = q.UpdateGuild(ctx, database.UpdateGuildParams{
-		PbChannelID:   pbChannelID,
-		ModChannelID:  input.Body.ModChannelID.PtrString(),
-		LogChannelID:  input.Body.LogChannelID.PtrString(),
-		PositionCount: input.Body.PositionCount,
-		WomGroupID:    input.Body.WomGroupID,
-		GuildID:       input.GuildID,
+		PbChannelID:     pbChannelID,
+		ModChannelID:    input.Body.ModChannelID.PtrString(),
+		LogChannelID:    input.Body.LogChannelID.PtrString(),
+		PointsChannelID: input.Body.PointsChannelID.PtrString(),
+		PositionCount:   input.Body.PositionCount,
+		WomGroupID:      input.Body.WomGroupID,
+		GuildID:         input.GuildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
