@@ -63,6 +63,14 @@ func mustEncode(v any) io.Reader {
 
 func setupRouter(t *testing.T) http.Handler {
 	t.Helper()
+	r, _ := setupServer(t)
+	return r
+}
+
+// setupServer is setupRouter, also returning the server for tests that check
+// the database directly.
+func setupServer(t *testing.T) (http.Handler, *handlers.Server) {
+	t.Helper()
 
 	cfg, err := config.LoadConfig()
 	if err != nil {
@@ -96,7 +104,7 @@ func setupRouter(t *testing.T) http.Handler {
 
 	r := chi.NewRouter()
 	routes.AttachV1Routes(r, srv)
-	return r
+	return r, srv
 }
 
 func TestRoutes(t *testing.T) {

@@ -88,16 +88,12 @@ func (s *Server) EndCompetition(
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	points, err := q.UpdatePointsByEvent(
-		ctx,
-		database.UpdatePointsByEventParams{
-			Event:   "event_participation",
-			GuildID: input.GuildID,
-			UserIds: userIDs,
-		},
-	)
-	if dbEi := database.ClassifyError(err); dbEi != nil {
-		return nil, s.dbError(ctx, *dbEi)
+	// One award per member for this competition: paying it again is a
+	// conflict instead of paying twice.
+	competitionID := int32(input.CompetitionID)
+	points, err := s.giveSourceAwards(ctx, q, input.GuildID, "event_participation", awardLink{CompetitionID: &competitionID}, userIDs)
+	if err != nil {
+		return nil, err
 	}
 
 	if err = tx.Commit(ctx); err != nil {

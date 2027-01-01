@@ -83,6 +83,8 @@ const (
 
 	ERROR_WOM_USER_NOT_FOUND        // Wise Old Man user not found or isn't tracked
 	ERROR_WOM_COMPETITION_NOT_FOUND // Wise Old Man competition not found
+
+	ERROR_POINTS_ALREADY_GIVEN // Points were already given to these members for this competition or event
 )
 
 // Server errors
@@ -149,7 +151,8 @@ func (e APIV1ErrorCode) Status() int {
 		ERROR_USER_ACHIEVEMENT_EXISTS,
 		ERROR_POINT_SOURCE_EXISTS,
 		ERROR_COMBAT_ACHIEVEMENT_EXISTS,
-		ERROR_GUILD_RANK_EXISTS:
+		ERROR_GUILD_RANK_EXISTS,
+		ERROR_POINTS_ALREADY_GIVEN:
 		return http.StatusConflict
 
 	case ERROR_API_RATE_LIMITED,

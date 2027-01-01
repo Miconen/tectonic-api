@@ -84,6 +84,8 @@ func (s *Server) getConstraintError(ctx context.Context, ei database.ErrorInfo) 
 			return models.ERROR_USER_ACHIEVEMENT_EXISTS
 		case "users":
 			return models.ERROR_USER_EXISTS
+		case "point_award":
+			return models.ERROR_POINTS_ALREADY_GIVEN
 		}
 	}
 
