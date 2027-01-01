@@ -33,6 +33,7 @@ func AttachV1Routes(r chi.Router, s *handlers.Server) huma.API {
 	RegisterCombatAchievementRoutes(api, s)
 	RegisterGuildRankRoutes(api, s)
 	RegisterMiscRoutes(api, s)
+	RegisterRequestRoutes(api, s)
 	RegisterChangeFeedRoutes(api, s)
 
 	return api

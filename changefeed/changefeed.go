@@ -23,36 +23,58 @@ type PointsChanged struct {
 	UserIDs []string `json:"user_ids"`
 }
 
+// RequestsCreated: members submitted requests for approval. Clients showing
+// the review queue add them.
+type RequestsCreated struct {
+	GuildID    string  `json:"guild_id"`
+	RequestIDs []int64 `json:"request_ids"`
+}
+
+// RequestsResolved: requests were approved or denied, from any app. The bot
+// updates their Discord messages; review queues drop them.
+type RequestsResolved struct {
+	GuildID    string  `json:"guild_id"`
+	RequestIDs []int64 `json:"request_ids"`
+}
+
 // Types maps each notification name on the stream to its payload.
 var Types = map[string]any{
-	"records.changed": RecordsChanged{},
-	"points.changed":  PointsChanged{},
+	"records.changed":   RecordsChanged{},
+	"points.changed":    PointsChanged{},
+	"requests.created":  RequestsCreated{},
+	"requests.resolved": RequestsResolved{},
 }
 
 // Notification is one kind of change in one guild, sent with the history action it came from as its ID.
 type Notification struct {
 	ActionID int64
 	GuildID  string
-	Data     any // RecordsChanged or PointsChanged
+	Data     any // one of the Types
 }
 
 // Change is what Derive needs from one recorded row change.
 type Change struct {
-	Table        string // records, teams or users
+	Table        string // records, teams, users or member_request
 	Op           string // I, U or D
 	GuildID      string
 	BossName     string // records; teams via their record, if it still exists
 	UserID       string // users
 	PointsBefore *int   // users
 	PointsAfter  *int   // users
+	RequestID    int64  // member_request
+	StatusBefore string // member_request
+	StatusAfter  string // member_request
 }
 
 // Derive turns one action's row changes into notifications: at most one
-// records.changed and one points.changed per guild, in that order.
+// of each type per guild: records.changed, points.changed, requests.created,
+// requests.resolved, in that order.
 func Derive(actionID int64, changes []Change) []Notification {
 	type acc struct {
-		bosses []string
-		users  []string
+		bosses   []string
+		users    []string
+		created  []int64
+		resolved []int64
 	}
 	byGuild := map[string]*acc{}
 	var guilds []string
@@ -82,6 +104,14 @@ func Derive(actionID int64, changes []Change) []Notification {
 			if c.Op != "U" || !equal(c.PointsBefore, c.PointsAfter) {
 				add(&get(c.GuildID).users, c.UserID)
 			}
+		case "member_request":
+			a := get(c.GuildID)
+			switch {
+			case c.Op == "I":
+				a.created = appendNew(a.created, c.RequestID)
+			case c.Op == "U" && c.StatusBefore == "pending" && c.StatusAfter != "pending":
+				a.resolved = appendNew(a.resolved, c.RequestID)
+			}
 		}
 	}
 
@@ -94,8 +124,21 @@ func Derive(actionID int64, changes []Change) []Notification {
 		if len(a.users) > 0 {
 			out = append(out, Notification{ActionID: actionID, GuildID: g, Data: PointsChanged{GuildID: g, UserIDs: a.users}})
 		}
+		if len(a.created) > 0 {
+			out = append(out, Notification{ActionID: actionID, GuildID: g, Data: RequestsCreated{GuildID: g, RequestIDs: a.created}})
+		}
+		if len(a.resolved) > 0 {
+			out = append(out, Notification{ActionID: actionID, GuildID: g, Data: RequestsResolved{GuildID: g, RequestIDs: a.resolved}})
+		}
 	}
 	return out
+}
+
+func appendNew(list []int64, v int64) []int64 {
+	if v == 0 || slices.Contains(list, v) {
+		return list
+	}
+	return append(list, v)
 }
 
 func equal(a, b *int) bool {

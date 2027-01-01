@@ -91,6 +91,10 @@ const (
 	ERROR_WOM_GROUP_NOT_FOUND          // Wise Old Man group not found
 
 	ERROR_TEAM_SIZE_WRONG // The team doesn't have the number of members this boss takes
+
+	ERROR_REQUEST_NOT_FOUND // Request not found
+	ERROR_REQUEST_RESOLVED  // Request was already approved or denied
+	ERROR_CA_ALREADY_DONE   // Every member has already completed this combat achievement
 )
 
 // Server errors
@@ -138,7 +142,8 @@ func (e APIV1ErrorCode) Status() int {
 		ERROR_GUILD_RANK_NOT_FOUND,
 		ERROR_WOM_USER_NOT_FOUND,
 		ERROR_WOM_COMPETITION_NOT_FOUND,
-		ERROR_WOM_GROUP_NOT_FOUND:
+		ERROR_WOM_GROUP_NOT_FOUND,
+		ERROR_REQUEST_NOT_FOUND:
 		return http.StatusNotFound
 
 	case ERROR_GUILD_EXISTS,
@@ -161,7 +166,9 @@ func (e APIV1ErrorCode) Status() int {
 		ERROR_GUILD_RANK_EXISTS,
 		ERROR_POINTS_ALREADY_GIVEN,
 		ERROR_GUILD_WOM_GROUP_NOT_SET,
-		ERROR_WOM_COMPETITION_NOT_FINISHED:
+		ERROR_WOM_COMPETITION_NOT_FINISHED,
+		ERROR_REQUEST_RESOLVED,
+		ERROR_CA_ALREADY_DONE:
 		return http.StatusConflict
 
 	case ERROR_API_RATE_LIMITED,

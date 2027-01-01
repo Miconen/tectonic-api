@@ -129,61 +129,73 @@ type CreateRecordOutput struct {
 const clanPBSource = "clan_pb"
 
 func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*CreateRecordOutput, error) {
-	res := models.RecordResponse{
-		BossName:    input.Body.BossName,
-		Value:       input.Body.Value,
-		PointsGiven: []models.PointsGiven{},
-	}
-
-	bossInfo, err := s.bossInfo(ctx, input.Body.BossName)
+	res, err := s.createRecord(ctx, input.GuildID, input.Body, nil)
 	if err != nil {
 		return nil, err
 	}
-	if err := checkTeamSize(bossInfo, len(input.Body.UserIDs)); err != nil {
-		return nil, err
+	return &CreateRecordOutput{Body: res}, nil
+}
+
+// createRecord saves a record and its team. With body.AwardPoints, a record
+// that takes #1 gives each member the clan PB points: pbPoints when set (an
+// approved request's amount, fixed when it was made), otherwise the guild's
+// clan_pb value now.
+func (s *Server) createRecord(ctx context.Context, guildID string, body models.InputRecord, pbPoints *int32) (models.RecordResponse, error) {
+	res := models.RecordResponse{
+		BossName:    body.BossName,
+		Value:       body.Value,
+		PointsGiven: []models.PointsGiven{},
+	}
+
+	bossInfo, err := s.bossInfo(ctx, body.BossName)
+	if err != nil {
+		return res, err
+	}
+	if err := checkTeamSize(bossInfo, len(body.UserIDs)); err != nil {
+		return res, err
 	}
 
 	// records.date has no time zone and is read back as UTC, so store UTC.
 	date := time.Now().UTC()
-	if input.Body.Date != nil {
-		date = input.Body.Date.UTC()
+	if body.Date != nil {
+		date = body.Date.UTC()
 	}
 
 	tx, err := s.beginTx(ctx)
 	if err != nil {
 		logging.From(ctx).Error("Error creating transaction", "error", err)
-		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+		return res, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 	defer tx.Rollback(ctx)
 
 	q := s.q(ctx).WithTx(tx)
 
 	recordID, err := q.CreateRecord(ctx, database.CreateRecordParams{
-		Value:    int32(input.Body.Value),
-		BossName: input.Body.BossName,
+		Value:    int32(body.Value),
+		BossName: body.BossName,
 		Date:     pgtype.Timestamp{Time: date, Valid: true},
-		GuildID:  input.GuildID,
+		GuildID:  guildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
-		return nil, s.dbError(ctx, *ei)
+		return res, s.dbError(ctx, *ei)
 	}
 
-	userIDs := models.SnowflakesToStrings(input.Body.UserIDs)
+	userIDs := models.SnowflakesToStrings(body.UserIDs)
 	err = q.CreateTeam(ctx, database.CreateTeamParams{
 		RecordID: recordID,
 		UserIds:  userIDs,
-		GuildID:  input.GuildID,
+		GuildID:  guildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
-		return nil, s.dbError(ctx, *ei)
+		return res, s.dbError(ctx, *ei)
 	}
 
 	allRecords, err := q.GetBossRecords(ctx, database.GetBossRecordsParams{
-		GuildID:  input.GuildID,
-		BossName: input.Body.BossName,
+		GuildID:  guildID,
+		BossName: body.BossName,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
-		return nil, s.dbError(ctx, *ei)
+		return res, s.dbError(ctx, *ei)
 	}
 
 	position := positionOf(rankBoss(allRecords, bossInfo.Solo, bossInfo.HigherIsBetter), recordID)
@@ -197,19 +209,25 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 		}
 	}
 
-	if input.Body.AwardPoints && position == 1 {
-		given, err := s.giveSourceAwards(ctx, q, input.GuildID, clanPBSource, awardLink{}, userIDs)
+	if body.AwardPoints && position == 1 {
+		var given []models.PointsGiven
+		if pbPoints != nil {
+			source := clanPBSource
+			given, err = s.giveAwards(ctx, q, guildID, awardLink{PointSource: &source}, sameAward(userIDs, *pbPoints))
+		} else {
+			given, err = s.giveSourceAwards(ctx, q, guildID, clanPBSource, awardLink{}, userIDs)
+		}
 		if err != nil {
-			return nil, err
+			return res, err
 		}
 		res.PointsGiven = given
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+		return res, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 
-	return &CreateRecordOutput{Body: res}, nil
+	return res, nil
 }
 
 // bossInfo returns the boss, or a not-found error if there is no such boss.

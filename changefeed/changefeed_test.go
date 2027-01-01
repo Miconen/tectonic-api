@@ -85,3 +85,20 @@ func TestHubDropsSlowSubscriber(t *testing.T) {
 		t.Fatalf("subscribers %d, want 0", h.Subscribers())
 	}
 }
+
+func TestDeriveRequests(t *testing.T) {
+	changes := []Change{
+		{Table: "member_request", Op: "I", GuildID: "g1", RequestID: 4, StatusAfter: "pending"},
+		{Table: "member_request", Op: "U", GuildID: "g1", RequestID: 3, StatusBefore: "pending", StatusAfter: "approved"},
+		{Table: "member_request", Op: "U", GuildID: "g1", RequestID: 5, StatusBefore: "pending", StatusAfter: "pending"},   // message refs set
+		{Table: "member_request", Op: "U", GuildID: "g1", RequestID: 3, StatusBefore: "approved", StatusAfter: "approved"}, // outcome saved
+	}
+	got := Derive(9, changes)
+	want := []Notification{
+		{ActionID: 9, GuildID: "g1", Data: RequestsCreated{GuildID: "g1", RequestIDs: []int64{4}}},
+		{ActionID: 9, GuildID: "g1", Data: RequestsResolved{GuildID: "g1", RequestIDs: []int64{3}}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got  %+v\nwant %+v", got, want)
+	}
+}

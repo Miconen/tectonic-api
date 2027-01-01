@@ -8,6 +8,7 @@ sql:
       - "queries/guilds"
       - "queries/points"
       - "queries/ranks"
+      - "queries/requests"
       - "queries/records"
       - "queries/rsns"
       - "queries/teams"
