@@ -275,41 +275,44 @@ type GuildDetails struct {
 }
 
 type GuildResponse struct {
-	GuildID       string  `json:"guild_id"`
-	PbChannelID   *string `json:"pb_channel_id"`
-	ModChannelID  *string `json:"mod_channel_id"`
-	LogChannelID  *string `json:"log_channel_id"`
-	PositionCount int16   `json:"position_count"`
-	WomGroupID    *int32  `json:"wom_group_id" doc:"The guild's Wise Old Man group ID, if set"`
-	UserCount     int64   `json:"user_count"`
-	RecordCount   int64   `json:"record_count"`
+	GuildID         string  `json:"guild_id"`
+	PbChannelID     *string `json:"pb_channel_id"`
+	ModChannelID    *string `json:"mod_channel_id"`
+	LogChannelID    *string `json:"log_channel_id"`
+	PointsChannelID *string `json:"points_channel_id" doc:"Where the website tells members about points given from it"`
+	PositionCount   int16   `json:"position_count"`
+	WomGroupID      *int32  `json:"wom_group_id" doc:"The guild's Wise Old Man group ID, if set"`
+	UserCount       int64   `json:"user_count"`
+	RecordCount     int64   `json:"record_count"`
 
 	GuildDetails
 }
 
 func GuildResponseFromRow(row database.GetGuildRow) GuildResponse {
 	return GuildResponse{
-		GuildID:       row.GuildID,
-		PbChannelID:   row.PbChannelID,
-		ModChannelID:  row.ModChannelID,
-		LogChannelID:  row.LogChannelID,
-		PositionCount: row.PositionCount,
-		WomGroupID:    row.WomGroupID,
-		UserCount:     row.UserCount,
-		RecordCount:   row.RecordCount,
+		GuildID:         row.GuildID,
+		PbChannelID:     row.PbChannelID,
+		ModChannelID:    row.ModChannelID,
+		LogChannelID:    row.LogChannelID,
+		PointsChannelID: row.PointsChannelID,
+		PositionCount:   row.PositionCount,
+		WomGroupID:      row.WomGroupID,
+		UserCount:       row.UserCount,
+		RecordCount:     row.RecordCount,
 	}
 }
 
 func GuildResponseFromDetailedRow(row database.GetDetailedGuildRow) GuildResponse {
 	g := GuildResponse{
-		GuildID:       row.GuildID,
-		PbChannelID:   row.PbChannelID,
-		ModChannelID:  row.ModChannelID,
-		LogChannelID:  row.LogChannelID,
-		PositionCount: row.PositionCount,
-		WomGroupID:    row.WomGroupID,
-		UserCount:     row.UserCount,
-		RecordCount:   row.RecordCount,
+		GuildID:         row.GuildID,
+		PbChannelID:     row.PbChannelID,
+		ModChannelID:    row.ModChannelID,
+		LogChannelID:    row.LogChannelID,
+		PointsChannelID: row.PointsChannelID,
+		PositionCount:   row.PositionCount,
+		WomGroupID:      row.WomGroupID,
+		UserCount:       row.UserCount,
+		RecordCount:     row.RecordCount,
 		GuildDetails: GuildDetails{
 			Teammates:       []GuildTeammate{},
 			Records:         []GuildRecord{},

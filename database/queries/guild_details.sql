@@ -41,6 +41,7 @@ SELECT
     g.pb_channel_id,
     g.mod_channel_id,
     g.log_channel_id,
+    g.points_channel_id,
     g.position_count,
     g.wom_group_id,
     (SELECT count(user_id) FROM users WHERE users.guild_id = @guild_id) as user_count,
