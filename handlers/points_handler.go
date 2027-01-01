@@ -14,24 +14,17 @@ type UpdatePointsInput struct {
 	PointEvent string `path:"point_event" doc:"Point event name"`
 }
 type UpdatePointsOutput struct {
-	Body []database.UpdatePointsByEventRow
+	Body []models.PointsGiven
 }
 
 func (s *Server) UpdatePoints(ctx context.Context, input *UpdatePointsInput) (*UpdatePointsOutput, error) {
-	params := database.UpdatePointsByEventParams{
-		Event:   input.PointEvent,
-		GuildID: input.GuildID,
-		UserIds: strings.Split(input.UserIDs, ","),
+	user, err := s.giveSourceAwards(ctx, s.q(ctx), input.GuildID, input.PointEvent, awardLink{}, strings.Split(input.UserIDs, ","))
+	if err != nil {
+		return nil, err
 	}
 
-	user, err := s.q(ctx).UpdatePointsByEvent(ctx, params)
-	if ei := database.ClassifyError(err); ei != nil {
-		if ei.Recoverable && ei.Code == "23502" {
-			return nil, models.NewTectonicError(models.ERROR_POINT_SOURCE_NOT_FOUND)
-		}
-		return nil, s.dbError(ctx, *ei)
-	}
-
+	// No member matched: kept as "point source not found", which clients read
+	// as "not activated".
 	if len(user) == 0 {
 		return nil, models.NewTectonicError(models.ERROR_POINT_SOURCE_NOT_FOUND)
 	}
@@ -44,19 +37,13 @@ type UpdatePointsCustomInput struct {
 	Points  int    `path:"points" doc:"Points to add"`
 }
 type UpdatePointsCustomOutput struct {
-	Body []database.UpdatePointsCustomRow
+	Body []models.PointsGiven
 }
 
 func (s *Server) UpdatePointsCustom(ctx context.Context, input *UpdatePointsCustomInput) (*UpdatePointsCustomOutput, error) {
-	params := database.UpdatePointsCustomParams{
-		Points:  int32(input.Points),
-		UserIds: strings.Split(input.UserIDs, ","),
-		GuildID: input.GuildID,
-	}
-
-	user, err := s.q(ctx).UpdatePointsCustom(ctx, params)
-	if ei := database.ClassifyError(err); ei != nil {
-		return nil, s.dbError(ctx, *ei)
+	user, err := s.giveAwards(ctx, s.q(ctx), input.GuildID, awardLink{}, sameAward(strings.Split(input.UserIDs, ","), int32(input.Points)))
+	if err != nil {
+		return nil, err
 	}
 
 	if len(user) == 0 {

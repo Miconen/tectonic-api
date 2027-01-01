@@ -70,19 +70,6 @@ ON CONFLICT DO NOTHING;
 -- name: DeleteEvent :execrows
 DELETE FROM event WHERE wom_id = @event_id AND guild_id = @guild_id;
 
--- name: UpdatePointsByEvent :many
-WITH point_value AS (
-    SELECT points
-    FROM point_sources
-    WHERE source = @event
-    AND guild_id = @guild_id
-)
-UPDATE users
-SET points = points + (SELECT points FROM point_value)
-WHERE user_id = ANY(@user_ids::text[])
-AND users.guild_id = @guild_id
-RETURNING user_id, guild_id, points, (SELECT points FROM point_value) AS given_points;
-
 -- name: UpdateEvent :one
 UPDATE event SET
     name = COALESCE(sqlc.narg('name'), name),

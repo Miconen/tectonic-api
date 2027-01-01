@@ -64,7 +64,7 @@ type CompleteCombatAchievementInput struct {
 	Body    models.CompleteCombatAchievementBody
 }
 type CompleteCombatAchievementOutput struct {
-	Body []database.UpdatePointsByEventRow
+	Body []models.PointsGiven
 }
 
 func (s *Server) CompleteCombatAchievement(ctx context.Context, input *CompleteCombatAchievementInput) (*CompleteCombatAchievementOutput, error) {
@@ -84,13 +84,9 @@ func (s *Server) CompleteCombatAchievement(ctx context.Context, input *CompleteC
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	points, err := q.UpdatePointsByEvent(ctx, database.UpdatePointsByEventParams{
-		Event:   ca.PointSource,
-		GuildID: input.GuildID,
-		UserIds: models.SnowflakesToStrings(input.Body.UserIDs),
-	})
-	if ei := database.ClassifyError(err); ei != nil {
-		return nil, s.dbError(ctx, *ei)
+	points, err := s.giveSourceAwards(ctx, q, input.GuildID, ca.PointSource, awardLink{}, models.SnowflakesToStrings(input.Body.UserIDs))
+	if err != nil {
+		return nil, err
 	}
 
 	err = q.CompleteCombatAchievement(ctx, database.CompleteCombatAchievementParams{

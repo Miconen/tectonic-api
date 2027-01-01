@@ -169,7 +169,7 @@ type RecordResponse struct {
 	Position *int   `json:"position,omitempty"`
 	// PointsGiven lists each member's new total when award_points was set and
 	// the record took #1; empty otherwise.
-	PointsGiven []database.UpdatePointsByEventRow `json:"points_given" doc:"Points given to each team member; empty unless award_points was set and the record took #1"`
+	PointsGiven []PointsGiven `json:"points_given" doc:"Points given to each team member; empty unless award_points was set and the record took #1"`
 }
 
 // RecordPreview says where a value would rank if it were saved now.
@@ -361,4 +361,12 @@ func GuildRanksFromRows(rows []database.GetGuildRanksRow) []GuildRankResponse {
 		result[i] = r
 	}
 	return result
+}
+
+// PointsGiven is one member's point award and their new total.
+type PointsGiven struct {
+	UserID      string `json:"user_id"`
+	GuildID     string `json:"guild_id"`
+	Points      int32  `json:"points" doc:"The member's total after the award"`
+	GivenPoints int32  `json:"given_points" doc:"The points this award gave (negative when taken)"`
 }

@@ -129,7 +129,7 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 	res := models.RecordResponse{
 		BossName:    input.Body.BossName,
 		Value:       input.Body.Value,
-		PointsGiven: []database.UpdatePointsByEventRow{},
+		PointsGiven: []models.PointsGiven{},
 	}
 
 	bossInfo, err := s.bossInfo(ctx, input.Body.BossName)
@@ -192,16 +192,9 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 	}
 
 	if input.Body.AwardPoints && position == 1 {
-		given, err := q.UpdatePointsByEvent(ctx, database.UpdatePointsByEventParams{
-			Event:   clanPBSource,
-			GuildID: input.GuildID,
-			UserIds: userIDs,
-		})
-		if ei := database.ClassifyError(err); ei != nil {
-			if ei.Recoverable && ei.Code == "23502" {
-				return nil, models.NewTectonicError(models.ERROR_POINT_SOURCE_NOT_FOUND)
-			}
-			return nil, s.dbError(ctx, *ei)
+		given, err := s.giveSourceAwards(ctx, q, input.GuildID, clanPBSource, awardLink{}, userIDs)
+		if err != nil {
+			return nil, err
 		}
 		res.PointsGiven = given
 	}
