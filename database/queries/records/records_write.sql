@@ -93,3 +93,11 @@ FROM (SELECT unnest(@categories::text[]) as category,
 WHERE guild_categories.guild_id = @guild_id
 AND guild_categories.category = u.category;
 
+
+-- name: UpdateRecord :execrows
+UPDATE records
+SET value = @value, boss_name = @boss_name, date = @date
+WHERE guild_id = @guild_id AND record_id = @record_id;
+
+-- name: GetRecordDate :one
+SELECT date FROM records WHERE guild_id = @guild_id AND record_id = @record_id;

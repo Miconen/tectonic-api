@@ -59,3 +59,6 @@ AND EXISTS (
 INSERT INTO teams (record_id, user_id, guild_id)
 SELECT @record_id, unnest(@user_ids::text[]), @guild_id;
 
+
+-- name: DeleteTeam :exec
+DELETE FROM teams WHERE record_id = @record_id AND guild_id = @guild_id;

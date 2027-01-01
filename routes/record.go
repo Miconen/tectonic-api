@@ -36,6 +36,16 @@ func RegisterRecordRoutes(api huma.API, s *handlers.Server) {
 	}, s.PreviewRecord)
 
 	register(api, s, huma.Operation{
+		OperationID: "update-record",
+		Method:      http.MethodPatch,
+		Path:        "/api/v1/guilds/{guild_id}/records/id/{record_id}",
+		Summary:     "Edit a record",
+		Description: "Replaces the record's boss, value, members and date, with the same checks as create-record. " +
+			"Points the record gave stay as they are.",
+		Tags: []string{"Record"},
+	}, s.UpdateRecord)
+
+	register(api, s, huma.Operation{
 		OperationID: "remove-record",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/guilds/{guild_id}/records/id/{record_id}",

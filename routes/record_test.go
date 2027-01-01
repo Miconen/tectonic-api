@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -171,4 +172,55 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 	do(t, "POST", base+"/teams/boss/tob_2", models.InputTeammate{UserID: carol, GuildID: guild}, http.StatusBadRequest, nil)
 	create(t, models.InputRecord{Value: 5000, BossName: "toa_team_300", UserIDs: ids(alice, bob, carol)}, http.StatusOK)
 	create(t, models.InputRecord{Value: 5000, BossName: "toa_team_300", UserIDs: ids(carol)}, http.StatusOK)
+
+	// Editing: the same checks as creating, the date kept when omitted, no points either way.
+	duo := create(t, models.InputRecord{Value: 4000, BossName: "tob_2", UserIDs: ids(alice, carol), Date: &when}, http.StatusOK)
+	edit := func(t *testing.T, id int, in models.UpdateRecord, want int) models.RecordResponse {
+		t.Helper()
+		var res models.RecordResponse
+		var out any = &res
+		if want != http.StatusOK {
+			out = nil
+		}
+		do(t, "PATCH", fmt.Sprintf("%s/records/id/%d", base, id), in, want, out)
+		return res
+	}
+	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice)}, http.StatusBadRequest)
+	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice, bob), Date: &future}, http.StatusUnprocessableEntity)
+	edit(t, 999999, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice, bob)}, http.StatusNotFound)
+
+	// The edit preview ranks the record in its new place, not beside its old one.
+	p = models.RecordPreview{}
+	do(t, "GET", fmt.Sprintf("%s/records/tob_2/preview?value=2500&user_ids=%s,%s&record_id=%d", base, alice, bob, duo.RecordID), nil, http.StatusOK, &p)
+	if p.Position == nil || *p.Position != 1 || len(p.Ranking) != 2 {
+		t.Fatalf("edit preview: %+v", p)
+	}
+
+	before = points(t, bob)
+	res = edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_2", UserIDs: ids(alice, bob)}, http.StatusOK)
+	if res.Position == nil || *res.Position != 1 || points(t, bob) != before {
+		t.Fatalf("edit to #1: %+v", res)
+	}
+	g = models.GuildResponse{}
+	do(t, "GET", base+"/records", nil, http.StatusOK, &g)
+	var members []string
+	for _, tm := range g.Teammates {
+		if int(tm.RecordID) == duo.RecordID {
+			members = append(members, string(tm.UserID))
+		}
+	}
+	for _, r := range g.Records {
+		if int(r.RecordID) == duo.RecordID && (r.Value != 2500 || !strings.HasPrefix(r.Date, "2025-06-01T12:00:00")) {
+			t.Fatalf("edited record: %+v", r)
+		}
+	}
+	if len(members) != 2 || (members[0] != bob && members[1] != bob) || (members[0] == carol || members[1] == carol) {
+		t.Fatalf("edited team: %v", members)
+	}
+
+	// Moving it to another size: the trio takes three.
+	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_3", UserIDs: ids(alice, bob)}, http.StatusBadRequest)
+	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_3", UserIDs: ids(alice, bob, carol)}, http.StatusOK)
+	do(t, "DELETE", fmt.Sprintf("%s/records/id/%d", base, duo.RecordID), nil, http.StatusNoContent, nil)
+	edit(t, duo.RecordID, models.UpdateRecord{Value: 2500, BossName: "tob_3", UserIDs: ids(alice, bob, carol)}, http.StatusNotFound)
 }

@@ -36,6 +36,19 @@ func (r InputRecord) Resolve(ctx huma.Context, prefix *huma.PathBuffer) []error 
 	return nil
 }
 
+// UpdateRecord replaces a record's boss, value, members and date. Points it
+// gave stay as they are: an edit never gives or takes back points.
+type UpdateRecord struct {
+	Value    int                `json:"value"      minimum:"1"`
+	BossName string             `json:"boss_name"  minLength:"1" maxLength:"50"`
+	UserIDs  []DiscordSnowflake `json:"user_ids"   minItems:"1"  maxItems:"8"`
+	Date     *time.Time         `json:"date,omitempty" doc:"When the PB was set (RFC 3339). Omitted keeps the record's date; can't be in the future."`
+}
+
+func (r UpdateRecord) Resolve(ctx huma.Context, prefix *huma.PathBuffer) []error {
+	return InputRecord{Date: r.Date}.Resolve(ctx, prefix)
+}
+
 type InputTeammate struct {
 	UserID  DiscordSnowflake `json:"user_id"`
 	GuildID DiscordSnowflake `json:"guild_id"`

@@ -226,6 +226,9 @@ type PreviewRecordInput struct {
 	Boss    string   `path:"boss" doc:"Boss name"`
 	Value   int      `query:"value" required:"true" minimum:"1" doc:"The time in ticks, or the value for bosses that track something else"`
 	UserIDs []string `query:"user_ids" required:"true" minItems:"1" maxItems:"8" doc:"Team member Snowflake IDs, comma-separated"`
+	// RecordID previews an edit: the record is ranked as if it had this boss,
+	// value and team, instead of as a new record.
+	RecordID int `query:"record_id" minimum:"0" doc:"Preview an edit of this record instead of a new one"`
 }
 type PreviewRecordOutput struct {
 	Body models.RecordPreview
@@ -264,6 +267,10 @@ func (s *Server) PreviewRecord(ctx context.Context, input *PreviewRecordInput) (
 		return nil, s.dbError(ctx, *ei)
 	}
 
+	// Editing: the record's old place isn't part of the board it moves on.
+	if input.RecordID > 0 {
+		rows = withoutRecord(rows, int32(input.RecordID))
+	}
 	before := rankBoss(rows, bossInfo.Solo, bossInfo.HigherIsBetter)
 	after := rankBoss(withRecord(rows, previewRecordID, int32(input.Value), input.UserIDs), bossInfo.Solo, bossInfo.HigherIsBetter)
 	position := positionOf(after, previewRecordID)
@@ -320,6 +327,88 @@ func toRankedRecord(position int, r rankedRecord) models.RankedRecord {
 		out.Date = &d
 	}
 	return out
+}
+
+type UpdateRecordInput struct {
+	GuildID  string `path:"guild_id" doc:"Guild Snowflake ID"`
+	RecordID int    `path:"record_id" doc:"Record ID"`
+	Body     models.UpdateRecord
+}
+type UpdateRecordOutput struct {
+	Body models.RecordResponse
+}
+
+// UpdateRecord replaces a record's boss, value, members and date, with the
+// same checks as creating one. It never gives or takes back points.
+func (s *Server) UpdateRecord(ctx context.Context, input *UpdateRecordInput) (*UpdateRecordOutput, error) {
+	bossInfo, err := s.bossInfo(ctx, input.Body.BossName)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkTeamSize(bossInfo, len(input.Body.UserIDs)); err != nil {
+		return nil, err
+	}
+
+	tx, err := s.beginTx(ctx)
+	if err != nil {
+		logging.From(ctx).Error("Error creating transaction", "error", err)
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
+	defer tx.Rollback(ctx)
+	q := s.q(ctx).WithTx(tx)
+
+	recordID := int32(input.RecordID)
+	date, err := q.GetRecordDate(ctx, database.GetRecordDateParams{GuildID: input.GuildID, RecordID: recordID})
+	if ei := database.ClassifyError(err); ei != nil {
+		if ei.Recoverable && ei.Code == "P0002" {
+			return nil, models.NewTectonicError(models.ERROR_RECORD_NOT_FOUND)
+		}
+		return nil, s.dbError(ctx, *ei)
+	}
+	if input.Body.Date != nil {
+		date = pgtype.Timestamp{Time: input.Body.Date.UTC(), Valid: true}
+	}
+
+	if _, err := q.UpdateRecord(ctx, database.UpdateRecordParams{
+		Value:    int32(input.Body.Value),
+		BossName: input.Body.BossName,
+		Date:     date,
+		GuildID:  input.GuildID,
+		RecordID: recordID,
+	}); err != nil {
+		if ei := database.ClassifyError(err); ei != nil {
+			return nil, s.dbError(ctx, *ei)
+		}
+	}
+
+	// The team is replaced whole, so the team-size check sees only the new members.
+	userIDs := models.SnowflakesToStrings(input.Body.UserIDs)
+	if ei := database.ClassifyError(q.DeleteTeam(ctx, database.DeleteTeamParams{RecordID: recordID, GuildID: input.GuildID})); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+	if ei := database.ClassifyError(q.CreateTeam(ctx, database.CreateTeamParams{RecordID: recordID, UserIds: userIDs, GuildID: input.GuildID})); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+
+	rows, err := q.GetBossRecords(ctx, database.GetBossRecordsParams{GuildID: input.GuildID, BossName: input.Body.BossName})
+	if ei := database.ClassifyError(err); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
+	}
+
+	res := models.RecordResponse{
+		RecordID:    int(recordID),
+		BossName:    input.Body.BossName,
+		Value:       input.Body.Value,
+		PointsGiven: []models.PointsGiven{},
+	}
+	if position := positionOf(rankBoss(rows, bossInfo.Solo, bossInfo.HigherIsBetter), recordID); position > 0 {
+		res.Position = &position
+	}
+	return &UpdateRecordOutput{Body: res}, nil
 }
 
 type RemoveRecordInput struct {
