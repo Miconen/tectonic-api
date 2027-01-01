@@ -89,6 +89,8 @@ const (
 	ERROR_GUILD_WOM_GROUP_NOT_SET      // Guild has no Wise Old Man group ID set
 	ERROR_WOM_COMPETITION_NOT_FINISHED // Wise Old Man competition hasn't finished yet
 	ERROR_WOM_GROUP_NOT_FOUND          // Wise Old Man group not found
+
+	ERROR_TEAM_SIZE_WRONG // The team doesn't have the number of members this boss takes
 )
 
 // Server errors
@@ -111,7 +113,7 @@ func (e APIV1ErrorCode) Status() int {
 		return http.StatusServiceUnavailable
 	case ERROR_API_UNAVAILABLE, ERROR_API_DEAD:
 		return http.StatusInternalServerError
-	case ERROR_WRONG_BODY, ERROR_WRONG_PARAMS, ERROR_VALIDATION_FAILED:
+	case ERROR_WRONG_BODY, ERROR_WRONG_PARAMS, ERROR_VALIDATION_FAILED, ERROR_TEAM_SIZE_WRONG:
 		return http.StatusBadRequest
 	}
 

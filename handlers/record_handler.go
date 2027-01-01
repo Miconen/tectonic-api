@@ -136,6 +136,9 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 	if err != nil {
 		return nil, err
 	}
+	if err := checkTeamSize(bossInfo, len(input.Body.UserIDs)); err != nil {
+		return nil, err
+	}
 
 	// records.date has no time zone and is read back as UTC, so store UTC.
 	date := time.Now().UTC()
@@ -247,6 +250,9 @@ func (s *Server) PreviewRecord(ctx context.Context, input *PreviewRecordInput) (
 
 	bossInfo, err := s.bossInfo(ctx, input.Boss)
 	if err != nil {
+		return nil, err
+	}
+	if err := checkTeamSize(bossInfo, len(input.UserIDs)); err != nil {
 		return nil, err
 	}
 
@@ -421,4 +427,13 @@ func (s *Server) RemoveUserRecords(ctx context.Context, input *RemoveUserRecords
 		out.Body.Records = []database.DeleteUserRecordsRow{}
 	}
 	return out, nil
+}
+
+// checkTeamSize refuses a team that isn't the size the boss takes: solo bosses
+// one member, bosses named for their size (tob_4) exactly that many.
+func checkTeamSize(boss database.GetBossInfoRow, members int) error {
+	if boss.TeamSize > 0 && int(boss.TeamSize) != members {
+		return models.NewTectonicError(models.ERROR_TEAM_SIZE_WRONG)
+	}
+	return nil
 }

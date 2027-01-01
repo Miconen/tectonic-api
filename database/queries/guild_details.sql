@@ -52,7 +52,7 @@ SELECT
 
     (SELECT json_agg(tr) FROM top_records tr) AS records,
 
-    (SELECT json_agg(b ORDER BY b.name) FROM bosses b
+    (SELECT json_agg(to_jsonb(b) || jsonb_build_object('team_size', boss_team_size(b.name, b.solo)) ORDER BY b.name) FROM bosses b
      JOIN guild_bosses gb ON b.name = gb.boss
      WHERE gb.guild_id = g.guild_id) AS bosses,
 

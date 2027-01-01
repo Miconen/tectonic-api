@@ -89,6 +89,10 @@ func (s *Server) getConstraintError(ctx context.Context, ei database.ErrorInfo) 
 		}
 	}
 
+	if ei.Code == "23514" && ei.Err != nil && ei.Err.ConstraintName == "team_size" {
+		return models.ERROR_TEAM_SIZE_WRONG
+	}
+
 	logging.From(ctx).Error("Untreated database error", "err", ei.Error(), "code", ei.Code)
 	return models.ERROR_API_UNAVAILABLE
 }

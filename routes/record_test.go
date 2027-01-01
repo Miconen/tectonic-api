@@ -21,6 +21,7 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 		guild = "223456789012345678"
 		alice = "887654321098765432"
 		bob   = "787654321098765432"
+		carol = "687654321098765432"
 		boss  = "vardorvis" // solo, lower is better
 	)
 	base := "/api/v1/guilds/" + guild
@@ -73,9 +74,10 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 	do(t, "POST", "/api/v1/guilds", models.InputGuild{GuildID: guild}, http.StatusNoContent, nil)
 	do(t, "POST", base+"/users", models.CreateUserBody{UserID: alice, RSN: "Comfy hug"}, http.StatusOK, nil)
 	do(t, "POST", base+"/users", models.CreateUserBody{UserID: bob, RSN: "Third"}, http.StatusOK, nil)
+	do(t, "POST", base+"/users", models.CreateUserBody{UserID: carol, RSN: "Carol"}, http.StatusOK, nil)
 	// A guild with members can't be deleted, so remove them first.
 	t.Cleanup(func() {
-		for _, u := range []string{alice, bob} {
+		for _, u := range []string{alice, bob, carol} {
 			do(t, "DELETE", base+"/users/"+u, nil, http.StatusNoContent, nil)
 		}
 		do(t, "DELETE", base, nil, http.StatusNoContent, nil)
@@ -149,4 +151,24 @@ func TestRecordPreviewAndCreate(t *testing.T) {
 	do(t, "GET", fmt.Sprintf("%s/records/%s/preview?value=100", base, boss), nil, http.StatusUnprocessableEntity, nil)
 	do(t, "GET", fmt.Sprintf("%s/records/%s/preview?value=100&user_ids=%s", base, "no_such_boss", alice), nil, http.StatusNotFound, nil)
 	do(t, "GET", fmt.Sprintf("/api/v1/guilds/%s/records/%s/preview?value=100&user_ids=%s", "323456789012345678", boss, alice), nil, http.StatusNotFound, nil)
+
+	// Team size: solo bosses take one member, bosses named for their size
+	// exactly that many, ToA and Sepulchre any number.
+	ids := func(us ...string) []models.DiscordSnowflake {
+		out := make([]models.DiscordSnowflake, len(us))
+		for i, u := range us {
+			out[i] = models.DiscordSnowflake(u)
+		}
+		return out
+	}
+	create(t, models.InputRecord{Value: 300, BossName: boss, UserIDs: ids(alice, bob)}, http.StatusBadRequest)
+	create(t, models.InputRecord{Value: 3000, BossName: "tob_2", UserIDs: ids(alice)}, http.StatusBadRequest)
+	create(t, models.InputRecord{Value: 3000, BossName: "tob_2", UserIDs: ids(alice, bob, carol)}, http.StatusBadRequest)
+	do(t, "GET", fmt.Sprintf("%s/records/tob_2/preview?value=3000&user_ids=%s", base, alice), nil, http.StatusBadRequest, nil)
+	do(t, "GET", fmt.Sprintf("%s/records/tob_2/preview?value=3000&user_ids=%s,%s", base, alice, bob), nil, http.StatusOK, nil)
+	create(t, models.InputRecord{Value: 3000, BossName: "tob_2", UserIDs: ids(alice, bob)}, http.StatusOK)
+	// The database refuses a third member on a duo record, whatever the path.
+	do(t, "POST", base+"/teams/boss/tob_2", models.InputTeammate{UserID: carol, GuildID: guild}, http.StatusBadRequest, nil)
+	create(t, models.InputRecord{Value: 5000, BossName: "toa_team_300", UserIDs: ids(alice, bob, carol)}, http.StatusOK)
+	create(t, models.InputRecord{Value: 5000, BossName: "toa_team_300", UserIDs: ids(carol)}, http.StatusOK)
 }
