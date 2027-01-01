@@ -11,23 +11,18 @@ import (
 // A payout works out each participating account's points from a rule, without
 // touching the database, so the preview and the give can't disagree.
 
-// payoutTier is a models.PayoutTier, plus whether reaching MinGained exactly
-// counts (only the cutoff endpoint's "at least" does).
+// payoutTier is a models.PayoutTier: reached by gaining at least MinGained,
+// or anything over 0 without one.
 type payoutTier struct {
 	Points    int
 	MinGained *float64
-	Inclusive bool
 }
 
 func (t payoutTier) reached(gained float64) bool {
-	switch {
-	case t.MinGained == nil:
+	if t.MinGained == nil {
 		return gained > 0
-	case t.Inclusive:
-		return gained >= *t.MinGained
-	default:
-		return gained > *t.MinGained
 	}
+	return gained >= *t.MinGained
 }
 
 type payoutRule struct {

@@ -70,18 +70,18 @@ func TestComputePayout(t *testing.T) {
 }
 
 func TestComputePayoutTiersAndTies(t *testing.T) {
-	// null min_gained means over 0; a threshold must be beaten, not met.
+	// null min_gained means over 0; meeting a threshold reaches it.
 	accounts := []payoutAccount{{WomID: 1, Gained: 100}, {WomID: 2, Gained: 100}, {WomID: 3, Gained: 50}, {WomID: 4, Gained: 0}}
 	members := map[int]string{1: "A", 2: "B", 3: "C", 4: "D"}
 	rule := payoutRule{Tiers: []payoutTier{{Points: 1}, {Points: 3, MinGained: f(100)}, {Points: 2, MinGained: f(49)}}, Placements: []int{7}}
 	rows, _ := computePayout(rule, accounts, members, nil)
 
-	// 100 doesn't beat 100: the best tier reached pays 2. Equal gains keep
-	// WOM's order, so A is first.
-	if rows[0].TierPoints != 2 || *rows[0].TierIndex != 2 || *rows[0].Place != 1 || rows[0].Total != 9 {
+	// 100 meets 100: the best tier reached pays 3. Equal gains keep WOM's
+	// order, so A is first.
+	if rows[0].TierPoints != 3 || *rows[0].TierIndex != 1 || *rows[0].Place != 1 || rows[0].Total != 10 {
 		t.Errorf("A: %+v", rows[0])
 	}
-	if *rows[1].Place != 2 || rows[1].Total != 2 {
+	if *rows[1].Place != 2 || rows[1].Total != 3 {
 		t.Errorf("B: %+v", rows[1])
 	}
 	if rows[2].TierPoints != 2 {
@@ -91,10 +91,10 @@ func TestComputePayoutTiersAndTies(t *testing.T) {
 		t.Errorf("D: %+v", rows[3])
 	}
 
-	// The cutoff endpoint's tier is "at least".
-	rows, _ = computePayout(payoutRule{Tiers: []payoutTier{{Points: 5, MinGained: f(100), Inclusive: true}}}, accounts, members, nil)
-	if rows[0].Status != models.PayoutAwarded || rows[2].Status != models.PayoutBelowCutoff {
-		t.Errorf("inclusive tier: %+v", rows)
+	// A cutoff of 0 is everyone who took part; no cutoff needs some gain.
+	rows, _ = computePayout(payoutRule{Tiers: []payoutTier{{Points: 5, MinGained: f(0)}}}, accounts, members, nil)
+	if rows[3].Status != models.PayoutAwarded {
+		t.Errorf("zero cutoff: %+v", rows[3])
 	}
 }
 

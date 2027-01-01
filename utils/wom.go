@@ -7,6 +7,10 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/singleflight"
 
 	"tectonic-api/config"
 	"tectonic-api/logging"
@@ -20,8 +24,31 @@ type Wom struct {
 
 type WomClient struct {
 	baseURL    string
+	userAgent  string
 	httpClient *http.Client
+
+	// Competitions are cached so previews, rule edits and switching back and
+	// forth don't each call WOM, and calls for the same URL at once share one
+	// request.
+	mu     sync.Mutex
+	cache  map[string]cached
+	flight singleflight.Group
+	now    func() time.Time
 }
+
+type cached struct {
+	value   any
+	expires time.Time
+}
+
+// How long WOM answers are kept. A competition that ended over an hour ago
+// won't change, so it's kept longer; a running one never past its end, so a
+// payout right after it ends sees the final standings.
+const (
+	womShortTTL    = time.Minute
+	womFinishedTTL = 10 * time.Minute
+	womSettle      = time.Hour
+)
 
 type WomAPIError struct {
 	StatusCode int
@@ -34,10 +61,13 @@ func (e *WomAPIError) Error() string {
 
 func NewWomClient(cfg *config.Config) *WomClient {
 	return &WomClient{
-		baseURL: cfg.WOM.BaseURL,
+		baseURL:   cfg.WOM.BaseURL,
+		userAgent: cfg.WOM.UserAgent,
 		httpClient: &http.Client{
 			Timeout: cfg.WOM.Timeout,
 		},
+		cache: map[string]cached{},
+		now:   time.Now,
 	}
 }
 
@@ -46,16 +76,59 @@ func (c *WomClient) GetWom(rsn models.RSN) (Wom, error) {
 	return handleResponse[Wom](url, c)
 }
 
+// GetCompetition is cached; callers must not change what it returns.
 func (c *WomClient) GetCompetition(id int) (models.WomCompetition, error) {
 	url := c.baseURL + "/competitions/" + strconv.Itoa(id)
-	return handleResponse[models.WomCompetition](url, c)
+	return getCached(c, url, func(comp models.WomCompetition) time.Time {
+		now := c.now()
+		switch {
+		case now.Sub(comp.EndsAt) > womSettle:
+			return now.Add(womFinishedTTL)
+		case comp.EndsAt.After(now) && comp.EndsAt.Before(now.Add(womShortTTL)):
+			return comp.EndsAt
+		default:
+			return now.Add(womShortTTL)
+		}
+	})
 }
 
 // GetGroupCompetitions returns every competition of a group. WOM doesn't page
 // this endpoint (it ignores limit and offset) or sort it by date.
 func (c *WomClient) GetGroupCompetitions(groupID int) ([]models.WomCompetition, error) {
 	url := c.baseURL + "/groups/" + strconv.Itoa(groupID) + "/competitions"
-	return handleResponse[[]models.WomCompetition](url, c)
+	return getCached(c, url, func([]models.WomCompetition) time.Time { return c.now().Add(womShortTTL) })
+}
+
+// getCached answers from the cache while fresh, else fetches once for every
+// caller waiting on the same URL. Failures aren't cached.
+func getCached[T any](c *WomClient, url string, expiry func(T) time.Time) (T, error) {
+	c.mu.Lock()
+	if hit, ok := c.cache[url]; ok && c.now().Before(hit.expires) {
+		c.mu.Unlock()
+		return hit.value.(T), nil
+	}
+	c.mu.Unlock()
+
+	v, err, _ := c.flight.Do(url, func() (any, error) {
+		v, err := handleResponse[T](url, c)
+		if err != nil {
+			return v, err
+		}
+		c.mu.Lock()
+		for k, e := range c.cache {
+			if !c.now().Before(e.expires) {
+				delete(c.cache, k)
+			}
+		}
+		c.cache[url] = cached{value: v, expires: expiry(v)}
+		c.mu.Unlock()
+		return v, nil
+	})
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return v.(T), nil
 }
 
 func handleResponse[T any](url string, c *WomClient) (T, error) {
@@ -68,6 +141,9 @@ func handleResponse[T any](url string, c *WomClient) (T, error) {
 	if err != nil {
 		logging.Get().Error("failed to create wom api request", "url", url, "error", err)
 		return result, err
+	}
+	if c.userAgent != "" {
+		req.Header.Set("User-Agent", c.userAgent)
 	}
 
 	// Send request and handle timeout errors

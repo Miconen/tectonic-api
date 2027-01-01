@@ -47,10 +47,10 @@ type CompetitionList struct {
 	Competitions []Competition `json:"competitions"`
 }
 
-// PayoutTier gives points to members whose gain is strictly over MinGained.
+// PayoutTier gives points to members who gained at least MinGained.
 type PayoutTier struct {
 	Points    int      `json:"points" minimum:"0" doc:"Points for reaching this tier"`
-	MinGained *float64 `json:"min_gained" required:"false" nullable:"true" minimum:"0" doc:"Gained must be strictly over this; null means anyone who gained more than 0"`
+	MinGained *float64 `json:"min_gained" required:"false" nullable:"true" minimum:"0" doc:"Gained must be at least this; null means anyone who gained more than 0"`
 }
 
 // PayoutRule is how a competition's points are worked out.
