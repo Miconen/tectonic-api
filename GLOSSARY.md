@@ -37,6 +37,12 @@ _Avoid_: Point event
 One time a member received (or lost) points: the amount, the Point source if any, the event if any, and the Action it came from. A member's points are the sum of their Point awards.
 _Avoid_: Points transaction, grant
 
+## Requests
+
+**Member request**:
+A member's submission waiting for a moderator to approve or deny: a PB, a split, a CA or an achievement, with a screenshot. Its points are fixed when it is made, and approving gives exactly that. It can be approved or denied from any app, once. It is cancelled if its submitter, or a member of its PB or CA team, leaves while it is pending.
+_Avoid_: Submission, pending (as a noun), ticket
+
 ## Records
 
 **Ranking**:

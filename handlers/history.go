@@ -99,7 +99,7 @@ func (s *Server) tx(ctx context.Context) pgx.Tx {
 	return ctx.Value(txKey{}).(pgx.Tx)
 }
 
-// actionChanges reads the changes to records, teams and users made under one
+// actionChanges reads the changes to records, teams, users and member requests made under one
 // action, in the shape changefeed.Derive takes. A team row's boss comes from its
 // record, when the record still exists; when it was deleted too, the record's
 // own change carries the boss.
@@ -111,11 +111,14 @@ func actionChanges(ctx context.Context, tx pgx.Tx, actionID int64) ([]changefeed
 		       coalesce(c.after ->> 'user_id', c.before ->> 'user_id'),
 		       (c.before ->> 'points')::int,
 		       (c.after ->> 'points')::int,
-		       c.before ->> 'boss_name'
+		       c.before ->> 'boss_name',
+		       coalesce((c.row_key ->> 'request_id')::bigint, 0),
+		       coalesce(c.before ->> 'status', ''),
+		       coalesce(c.after ->> 'status', '')
 		FROM "change" c
 		LEFT JOIN records r ON c.table_name = 'teams'
 		     AND r.record_id = (coalesce(c.after, c.before) ->> 'record_id')::int
-		WHERE c.action_id = $1 AND c.table_name IN ('records', 'teams', 'users')
+		WHERE c.action_id = $1 AND c.table_name IN ('records', 'teams', 'users', 'member_request')
 		ORDER BY c.change_id`, actionID)
 	if err != nil {
 		return nil, err
@@ -126,7 +129,7 @@ func actionChanges(ctx context.Context, tx pgx.Tx, actionID int64) ([]changefeed
 	for rows.Next() {
 		var c changefeed.Change
 		var guild, boss, user, bossBefore *string
-		if err := rows.Scan(&c.Table, &c.Op, &guild, &boss, &user, &c.PointsBefore, &c.PointsAfter, &bossBefore); err != nil {
+		if err := rows.Scan(&c.Table, &c.Op, &guild, &boss, &user, &c.PointsBefore, &c.PointsAfter, &bossBefore, &c.RequestID, &c.StatusBefore, &c.StatusAfter); err != nil {
 			return nil, err
 		}
 		c.GuildID, c.BossName, c.UserID = deref(guild), deref(boss), deref(user)

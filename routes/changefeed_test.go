@@ -172,4 +172,23 @@ func TestChangeFeed(t *testing.T) {
 	if m.Event != "records.changed" || !strings.Contains(m.Data, boss) || m.ID == m2.ID {
 		t.Fatalf("after removing records: %+v", m)
 	}
+
+	// A member request: created, then resolved (approving a split also
+	// changes points, sent first).
+	do(t, "POST", "/api/v1/guilds/"+guild+"/requests", models.CreateRequestBody{
+		Kind: "split", UserIDs: []models.DiscordSnowflake{user}, PointSource: "split_low",
+	}, http.StatusOK)
+	m = next(t)
+	var rq changefeed.RequestsCreated
+	if m.Event != "requests.created" || json.Unmarshal([]byte(m.Data), &rq) != nil || len(rq.RequestIDs) != 1 {
+		t.Fatalf("request created: %+v", m)
+	}
+	do(t, "POST", fmt.Sprintf("/api/v1/guilds/%s/requests/%d/approve", guild, rq.RequestIDs[0]), nil, http.StatusOK)
+	if m = next(t); m.Event != "points.changed" {
+		t.Fatalf("approve, first: %+v", m)
+	}
+	var rr changefeed.RequestsResolved
+	if m = next(t); m.Event != "requests.resolved" || json.Unmarshal([]byte(m.Data), &rr) != nil || !slices.Equal(rr.RequestIDs, rq.RequestIDs) {
+		t.Fatalf("request resolved: %+v", m)
+	}
 }
