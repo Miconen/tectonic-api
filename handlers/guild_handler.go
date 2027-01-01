@@ -104,6 +104,7 @@ func (s *Server) UpdateGuild(ctx context.Context, input *UpdateGuildInput) (*str
 		ModChannelID:  input.Body.ModChannelID.PtrString(),
 		LogChannelID:  input.Body.LogChannelID.PtrString(),
 		PositionCount: input.Body.PositionCount,
+		WomGroupID:    input.Body.WomGroupID,
 		GuildID:       input.GuildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {

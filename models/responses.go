@@ -279,6 +279,7 @@ type GuildResponse struct {
 	ModChannelID  *string `json:"mod_channel_id"`
 	LogChannelID  *string `json:"log_channel_id"`
 	PositionCount int16   `json:"position_count"`
+	WomGroupID    *int32  `json:"wom_group_id" doc:"The guild's Wise Old Man group ID, if set"`
 	UserCount     int64   `json:"user_count"`
 	RecordCount   int64   `json:"record_count"`
 
@@ -292,6 +293,7 @@ func GuildResponseFromRow(row database.GetGuildRow) GuildResponse {
 		ModChannelID:  row.ModChannelID,
 		LogChannelID:  row.LogChannelID,
 		PositionCount: row.PositionCount,
+		WomGroupID:    row.WomGroupID,
 		UserCount:     row.UserCount,
 		RecordCount:   row.RecordCount,
 	}
@@ -304,6 +306,7 @@ func GuildResponseFromDetailedRow(row database.GetDetailedGuildRow) GuildRespons
 		ModChannelID:  row.ModChannelID,
 		LogChannelID:  row.LogChannelID,
 		PositionCount: row.PositionCount,
+		WomGroupID:    row.WomGroupID,
 		UserCount:     row.UserCount,
 		RecordCount:   row.RecordCount,
 		GuildDetails: GuildDetails{

@@ -26,6 +26,15 @@ func RegisterPointRoutes(api huma.API, s *handlers.Server) {
 	}, s.UpdatePointsCustom)
 
 	register(api, s, huma.Operation{
+		OperationID: "give-custom-award",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/guilds/{guild_id}/points/custom",
+		Summary:     "Give members a custom amount of points, with a reason",
+		Description: "One action holding the reason, one point award per member. Listed users who aren't members are skipped; none matching is 404.",
+		Tags:        []string{"Points"},
+	}, s.GiveCustomAward)
+
+	register(api, s, huma.Operation{
 		OperationID: "get-point-sources",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/guilds/{guild_id}/points",
