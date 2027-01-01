@@ -4,7 +4,7 @@ WITH ranked_records AS (
     SELECT r.record_id, r.value, r.boss_name, r.date, r.guild_id,
            ROW_NUMBER() OVER (
                PARTITION BY r.boss_name
-               ORDER BY CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC
+               ORDER BY CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC, r.record_id ASC
            ) as position
     FROM records r
     JOIN bosses b ON r.boss_name = b.name
@@ -17,7 +17,7 @@ WITH ranked_records AS (
     SELECT s.record_id, s.value, s.boss_name, s.date, s.guild_id,
            ROW_NUMBER() OVER (
                PARTITION BY s.boss_name
-               ORDER BY CASE WHEN s.higher_is_better THEN -s.value ELSE s.value END ASC
+               ORDER BY CASE WHEN s.higher_is_better THEN -s.value ELSE s.value END ASC, s.record_id ASC
            ) as position
     FROM (
         SELECT DISTINCT ON (tm.user_id, r.boss_name)
@@ -28,7 +28,7 @@ WITH ranked_records AS (
         JOIN value_types vt ON b.value_type = vt.name
         WHERE r.guild_id = @guild_id AND b.solo = true
         ORDER BY tm.user_id, r.boss_name,
-                 CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC
+                 CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC, r.record_id ASC
     ) s
 ),
 top_records AS (

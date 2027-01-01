@@ -35,5 +35,12 @@ _Avoid_: Points transaction, grant
 
 ## Records
 
+**Ranking**:
+A boss's records in a guild, best first. A solo boss counts only each member's best record; a team boss counts every record. On equal values the older record ranks higher. The board shows the top positions (the guild's position count).
+_Avoid_: Leaderboard (that's points)
+
+**Clan PB**:
+A record that takes #1 in its Ranking. It can give each team member the guild's `clan_pb` points: an approved member request does, and a moderator entering a record chooses.
+
 **Team record**:
 A PB record set by several members together. It exists only while all of its original members are in the guild; if any one leaves or is removed, the whole record is deleted.

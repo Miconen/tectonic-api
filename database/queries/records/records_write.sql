@@ -80,7 +80,7 @@ WHERE record_id = (
     JOIN bosses b ON r.boss_name = b.name
     JOIN value_types vt ON b.value_type = vt.name
     WHERE r.guild_id = @guild_id AND r.boss_name = @boss_name
-    ORDER BY CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC
+    ORDER BY CASE WHEN vt.higher_is_better THEN -r.value ELSE r.value END ASC, r.record_id ASC
     LIMIT 1
 )
 AND guild_id = @guild_id;

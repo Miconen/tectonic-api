@@ -2,13 +2,13 @@ package handlers
 
 import (
 	"context"
-	"sort"
 	"time"
 
 	"tectonic-api/database"
 	"tectonic-api/logging"
 	"tectonic-api/models"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -122,19 +122,25 @@ type CreateRecordOutput struct {
 	Body models.RecordResponse
 }
 
+// clanPBSource is the point source a new #1 gives when award_points is set.
+const clanPBSource = "clan_pb"
+
 func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*CreateRecordOutput, error) {
 	res := models.RecordResponse{
-		BossName: input.Body.BossName,
-		Value:    input.Body.Value,
+		BossName:    input.Body.BossName,
+		Value:       input.Body.Value,
+		PointsGiven: []database.UpdatePointsByEventRow{},
 	}
 
-	// Verify boss exists and get its info
-	bossInfo, err := s.q(ctx).GetBossInfo(ctx, input.Body.BossName)
-	if ei := database.ClassifyError(err); ei != nil {
-		if ei.Recoverable && ei.Code == "P0002" {
-			return nil, models.NewTectonicError(models.ERROR_GUILD_BOSS_NOT_FOUND)
-		}
-		return nil, s.dbError(ctx, *ei)
+	bossInfo, err := s.bossInfo(ctx, input.Body.BossName)
+	if err != nil {
+		return nil, err
+	}
+
+	// records.date has no time zone and is read back as UTC, so store UTC.
+	date := time.Now().UTC()
+	if input.Body.Date != nil {
+		date = input.Body.Date.UTC()
 	}
 
 	tx, err := s.beginTx(ctx)
@@ -146,28 +152,26 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 
 	q := s.q(ctx).WithTx(tx)
 
-	// Always insert the record
 	recordID, err := q.CreateRecord(ctx, database.CreateRecordParams{
 		Value:    int32(input.Body.Value),
 		BossName: input.Body.BossName,
-		Date:     pgtype.Timestamp{Time: time.Now(), Valid: true},
+		Date:     pgtype.Timestamp{Time: date, Valid: true},
 		GuildID:  input.GuildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	// Create team entries
+	userIDs := models.SnowflakesToStrings(input.Body.UserIDs)
 	err = q.CreateTeam(ctx, database.CreateTeamParams{
 		RecordID: recordID,
-		UserIds:  models.SnowflakesToStrings(input.Body.UserIDs),
+		UserIds:  userIDs,
 		GuildID:  input.GuildID,
 	})
 	if ei := database.ClassifyError(err); ei != nil {
 		return nil, s.dbError(ctx, *ei)
 	}
 
-	// Get all records for this boss to determine position
 	allRecords, err := q.GetBossRecords(ctx, database.GetBossRecordsParams{
 		GuildID:  input.GuildID,
 		BossName: input.Body.BossName,
@@ -176,151 +180,147 @@ func (s *Server) CreateRecord(ctx context.Context, input *CreateRecordInput) (*C
 		return nil, s.dbError(ctx, *ei)
 	}
 
+	position := positionOf(rankBoss(allRecords, bossInfo.Solo, bossInfo.HigherIsBetter), recordID)
+	res.RecordID = int(recordID)
+	if position > 0 {
+		res.Position = &position
+		// The value that held this position before, for the response.
+		before := rankBoss(withoutRecord(allRecords, recordID), bossInfo.Solo, bossInfo.HigherIsBetter)
+		if position <= len(before) {
+			res.OldValue = int(before[position-1].Value)
+		}
+	}
+
+	if input.Body.AwardPoints && position == 1 {
+		given, err := q.UpdatePointsByEvent(ctx, database.UpdatePointsByEventParams{
+			Event:   clanPBSource,
+			GuildID: input.GuildID,
+			UserIds: userIDs,
+		})
+		if ei := database.ClassifyError(err); ei != nil {
+			if ei.Recoverable && ei.Code == "23502" {
+				return nil, models.NewTectonicError(models.ERROR_POINT_SOURCE_NOT_FOUND)
+			}
+			return nil, s.dbError(ctx, *ei)
+		}
+		res.PointsGiven = given
+	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return nil, models.NewTectonicError(models.ERROR_API_UNAVAILABLE)
 	}
 
-	// Compute position in Go
-	position := computeRecordPosition(recordID, allRecords, bossInfo)
-	res.RecordID = int(recordID)
-	if position > 0 {
-		res.Position = &position
-	}
-
-	// Find the previous value at this position (if any) for the response
-	oldValue := findOldValueAtPosition(recordID, allRecords, bossInfo, position)
-	res.OldValue = oldValue
-
 	return &CreateRecordOutput{Body: res}, nil
 }
 
-// computeRecordPosition determines where a record ranks among all records for a boss.
-// For solo bosses, deduplicates by user (best per user).
-// Returns the 1-based position, or 0 if the record is not in the ranking
-// (e.g., the user has a better record for a solo boss).
-func computeRecordPosition(recordID int32, rows []database.GetBossRecordsRow, bossInfo database.GetBossInfoRow) int {
-	type recordEntry struct {
-		RecordID int32
-		Value    int32
-		UserID   string // first user (for solo dedup)
+// bossInfo returns the boss, or a not-found error if there is no such boss.
+func (s *Server) bossInfo(ctx context.Context, boss string) (database.GetBossInfoRow, error) {
+	info, err := s.q(ctx).GetBossInfo(ctx, boss)
+	if ei := database.ClassifyError(err); ei != nil {
+		if ei.Recoverable && ei.Code == "P0002" {
+			return info, models.NewTectonicError(models.ERROR_GUILD_BOSS_NOT_FOUND)
+		}
+		return info, s.dbError(ctx, *ei)
 	}
-
-	// Group rows by record_id
-	recordMap := make(map[int32]*recordEntry)
-	var recordOrder []int32
-	for _, row := range rows {
-		if _, ok := recordMap[row.RecordID]; !ok {
-			recordMap[row.RecordID] = &recordEntry{
-				RecordID: row.RecordID,
-				Value:    row.Value,
-				UserID:   row.UserID,
-			}
-			recordOrder = append(recordOrder, row.RecordID)
-		}
-	}
-
-	var eligible []recordEntry
-
-	if bossInfo.Solo {
-		// For solo bosses: pick each user's best record
-		bestByUser := make(map[string]*recordEntry)
-		for _, rid := range recordOrder {
-			entry := recordMap[rid]
-			existing, ok := bestByUser[entry.UserID]
-			if !ok || isBetter(entry.Value, existing.Value, bossInfo.HigherIsBetter) {
-				bestByUser[entry.UserID] = entry
-			}
-		}
-		for _, entry := range bestByUser {
-			eligible = append(eligible, *entry)
-		}
-	} else {
-		// For team bosses: all records are eligible
-		for _, rid := range recordOrder {
-			eligible = append(eligible, *recordMap[rid])
-		}
-	}
-
-	// Sort by value (respecting higher_is_better)
-	sort.Slice(eligible, func(i, j int) bool {
-		return isBetter(eligible[i].Value, eligible[j].Value, bossInfo.HigherIsBetter)
-	})
-
-	// Find position of the target record
-	for i, entry := range eligible {
-		if entry.RecordID == recordID {
-			return i + 1 // 1-based
-		}
-	}
-	return 0
+	return info, nil
 }
 
-// findOldValueAtPosition finds what value was previously at the given position
-// before the new record was inserted.
-func findOldValueAtPosition(newRecordID int32, rows []database.GetBossRecordsRow, bossInfo database.GetBossInfoRow, position int) int {
-	if position <= 0 {
-		return 0
-	}
-
-	type recordEntry struct {
-		RecordID int32
-		Value    int32
-		UserID   string
-	}
-
-	// Build entries excluding the new record
-	recordMap := make(map[int32]*recordEntry)
-	var recordOrder []int32
-	for _, row := range rows {
-		if row.RecordID == newRecordID {
-			continue
-		}
-		if _, ok := recordMap[row.RecordID]; !ok {
-			recordMap[row.RecordID] = &recordEntry{
-				RecordID: row.RecordID,
-				Value:    row.Value,
-				UserID:   row.UserID,
-			}
-			recordOrder = append(recordOrder, row.RecordID)
-		}
-	}
-
-	var eligible []recordEntry
-	if bossInfo.Solo {
-		bestByUser := make(map[string]*recordEntry)
-		for _, rid := range recordOrder {
-			entry := recordMap[rid]
-			existing, ok := bestByUser[entry.UserID]
-			if !ok || isBetter(entry.Value, existing.Value, bossInfo.HigherIsBetter) {
-				bestByUser[entry.UserID] = entry
-			}
-		}
-		for _, entry := range bestByUser {
-			eligible = append(eligible, *entry)
-		}
-	} else {
-		for _, rid := range recordOrder {
-			eligible = append(eligible, *recordMap[rid])
-		}
-	}
-
-	sort.Slice(eligible, func(i, j int) bool {
-		return isBetter(eligible[i].Value, eligible[j].Value, bossInfo.HigherIsBetter)
-	})
-
-	// Return the value that was at this position before
-	idx := position - 1
-	if idx < len(eligible) {
-		return int(eligible[idx].Value)
-	}
-	return 0
+type PreviewRecordInput struct {
+	GuildID string   `path:"guild_id" doc:"Guild Snowflake ID"`
+	Boss    string   `path:"boss" doc:"Boss name"`
+	Value   int      `query:"value" required:"true" minimum:"1" doc:"The time in ticks, or the value for bosses that track something else"`
+	UserIDs []string `query:"user_ids" required:"true" minItems:"1" maxItems:"8" doc:"Team member Snowflake IDs, comma-separated"`
+}
+type PreviewRecordOutput struct {
+	Body models.RecordPreview
 }
 
-func isBetter(a, b int32, higherIsBetter bool) bool {
-	if higherIsBetter {
-		return a > b
+// PreviewRecord says where a value would rank if it were saved now, without
+// saving anything.
+func (s *Server) PreviewRecord(ctx context.Context, input *PreviewRecordInput) (*PreviewRecordOutput, error) {
+	for _, id := range input.UserIDs {
+		if errs := models.DiscordSnowflake(id).Resolve(nil, huma.NewPathBuffer([]byte("user_ids"), 0)); len(errs) > 0 {
+			return nil, huma.Error422UnprocessableEntity("invalid user_ids", errs...)
+		}
 	}
-	return a < b
+
+	guild, err := s.q(ctx).GetGuild(ctx, input.GuildID)
+	if ei := database.ClassifyError(err); ei != nil {
+		if ei.Recoverable && ei.Code == "P0002" {
+			return nil, models.NewTectonicError(models.ERROR_GUILD_NOT_FOUND)
+		}
+		return nil, s.dbError(ctx, *ei)
+	}
+
+	bossInfo, err := s.bossInfo(ctx, input.Boss)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := s.q(ctx).GetBossRecords(ctx, database.GetBossRecordsParams{
+		GuildID:  input.GuildID,
+		BossName: input.Boss,
+	})
+	if ei := database.ClassifyError(err); ei != nil {
+		return nil, s.dbError(ctx, *ei)
+	}
+
+	before := rankBoss(rows, bossInfo.Solo, bossInfo.HigherIsBetter)
+	after := rankBoss(withRecord(rows, previewRecordID, int32(input.Value), input.UserIDs), bossInfo.Solo, bossInfo.HigherIsBetter)
+	position := positionOf(after, previewRecordID)
+
+	out := models.RecordPreview{
+		BossName:       input.Boss,
+		Value:          input.Value,
+		HigherIsBetter: bossInfo.HigherIsBetter,
+		Solo:           bossInfo.Solo,
+		PositionCount:  int(guild.PositionCount),
+		Ranking:        make([]models.RankedRecord, 0, len(after)),
+	}
+	for i, r := range after {
+		out.Ranking = append(out.Ranking, toRankedRecord(i+1, r))
+	}
+	if position > 0 {
+		out.Position = &position
+		out.OnBoard = position <= int(guild.PositionCount)
+		if position <= len(before) {
+			d := toRankedRecord(position, before[position-1])
+			out.Displaced = &d
+		}
+	}
+	if bossInfo.Solo {
+		for i, r := range before {
+			if r.UserIDs[0] == input.UserIDs[0] {
+				c := toRankedRecord(i+1, r)
+				out.CurrentBest = &c
+				break
+			}
+		}
+	}
+	if position == 1 {
+		points, err := s.q(ctx).GetPointsValue(ctx, database.GetPointsValueParams{Event: clanPBSource, GuildID: input.GuildID})
+		if ei := database.ClassifyError(err); ei != nil && !(ei.Recoverable && ei.Code == "P0002") {
+			return nil, s.dbError(ctx, *ei)
+		}
+		out.PointsPerMember = int(points)
+	}
+
+	return &PreviewRecordOutput{Body: out}, nil
+}
+
+func toRankedRecord(position int, r rankedRecord) models.RankedRecord {
+	out := models.RankedRecord{Position: position, Value: int(r.Value), UserIDs: r.UserIDs}
+	if r.RecordID == previewRecordID {
+		out.New = true
+		return out
+	}
+	id := int(r.RecordID)
+	out.RecordID = &id
+	if !r.Date.IsZero() {
+		d := r.Date
+		out.Date = &d
+	}
+	return out
 }
 
 type RemoveRecordInput struct {
