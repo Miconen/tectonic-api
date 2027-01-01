@@ -3,6 +3,7 @@ package handlers
 import (
 	"cmp"
 	"slices"
+	"strings"
 	"time"
 
 	"tectonic-api/models"
@@ -133,6 +134,14 @@ var skillMetrics = map[string]bool{
 	"farming": true, "runecrafting": true, "hunter": true, "construction": true, "sailing": true,
 }
 
+// activityMetrics are WOM's activities other than clue scrolls: their gain is
+// a score, not kills. New bosses fall through to KC.
+var activityMetrics = map[string]bool{
+	"league_points": true, "bounty_hunter_hunter": true, "bounty_hunter_rogue": true,
+	"last_man_standing": true, "pvp_arena": true, "soul_wars_zeal": true,
+	"guardians_of_the_rift": true, "colosseum_glory": true, "collections_logged": true,
+}
+
 // competitionUnit says what a metric's gains count: xp for skills, hours for
 // efficient hours played or bossed, and kc for everything else, which is
 // bosses (kills) and activities (clues, minigame score). A boss or activity
@@ -143,6 +152,10 @@ func competitionUnit(metric string) string {
 		return models.UnitXP
 	case metric == "ehp" || metric == "ehb":
 		return models.UnitHours
+	case strings.HasPrefix(metric, "clue_scrolls_"):
+		return models.UnitClues
+	case activityMetrics[metric]:
+		return models.UnitScore
 	default:
 		return models.UnitKC
 	}

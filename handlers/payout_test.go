@@ -101,7 +101,8 @@ func TestComputePayoutTiersAndTies(t *testing.T) {
 func TestCompetitionUnitAndStatus(t *testing.T) {
 	for metric, want := range map[string]string{
 		"slayer": "xp", "overall": "xp", "sailing": "xp",
-		"vardorvis": "kc", "clue_scrolls_all": "kc", "some_new_boss": "kc",
+		"vardorvis": "kc", "clue_scrolls_all": "clues", "clue_scrolls_elite": "clues", "some_new_boss": "kc",
+		"last_man_standing": "score", "soul_wars_zeal": "score",
 		"ehp": "hours", "ehb": "hours",
 	} {
 		if got := competitionUnit(metric); got != want {
