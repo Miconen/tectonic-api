@@ -50,7 +50,7 @@ func (s *Server) EndCompetition(
 	}
 
 	cutoff := float64(input.Cutoff)
-	rule := payoutRule{Tiers: []payoutTier{{Points: int(points), MinGained: &cutoff, Inclusive: true}}}
+	rule := payoutRule{Tiers: []payoutTier{{Points: int(points), MinGained: &cutoff}}}
 	competition, payout, err := s.previewPayout(ctx, input.GuildID, input.CompetitionID, rule)
 	if err != nil {
 		return nil, err

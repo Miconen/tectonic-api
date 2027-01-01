@@ -5,7 +5,9 @@ import "time"
 // Competition units: what a competition's gained values count, for display.
 const (
 	UnitXP    = "xp"    // skills
-	UnitKC    = "kc"    // bosses and activities (kills, completions, score)
+	UnitKC    = "kc"    // bosses
+	UnitClues = "clues" // clue scrolls
+	UnitScore = "score" // other activities (LMS, Soul Wars, league points...)
 	UnitHours = "hours" // ehp and ehb
 )
 
@@ -37,7 +39,7 @@ type Competition struct {
 	EndsAt           time.Time `json:"ends_at"`
 	ParticipantCount int       `json:"participant_count"`
 	Status           string    `json:"status" enum:"upcoming,ongoing,finished"`
-	Unit             string    `json:"unit" enum:"xp,kc,hours" doc:"What gained counts: xp for skills, hours for ehp/ehb, kc for everything else (bosses and activities)"`
+	Unit             string    `json:"unit" enum:"xp,kc,clues,score,hours" doc:"What gained counts: xp for skills, clues for clue scrolls, score for other activities, hours for ehp/ehb, kc for everything else (bosses)"`
 }
 
 // CompetitionList is one page of a guild's group competitions, newest first.
@@ -47,10 +49,10 @@ type CompetitionList struct {
 	Competitions []Competition `json:"competitions"`
 }
 
-// PayoutTier gives points to members whose gain is strictly over MinGained.
+// PayoutTier gives points to members who gained at least MinGained.
 type PayoutTier struct {
 	Points    int      `json:"points" minimum:"0" doc:"Points for reaching this tier"`
-	MinGained *float64 `json:"min_gained" required:"false" nullable:"true" minimum:"0" doc:"Gained must be strictly over this; null means anyone who gained more than 0"`
+	MinGained *float64 `json:"min_gained" required:"false" nullable:"true" minimum:"0" doc:"Gained must be at least this; null means anyone who gained more than 0"`
 }
 
 // PayoutRule is how a competition's points are worked out.

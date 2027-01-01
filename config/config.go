@@ -22,6 +22,8 @@ type Config struct {
 	WOM struct {
 		BaseURL string        `env:"WOM_BASE_URL" envDefault:"https://api.wiseoldman.net/v2"`
 		Timeout time.Duration `env:"WOM_TIMEOUT" envDefault:"30s"`
+		// WOM asks apps to identify themselves; it's sent on every request.
+		UserAgent string `env:"WOM_USER_AGENT" envDefault:"tectonic-api"`
 	}
 
 	// Railway detection (for logging format)
